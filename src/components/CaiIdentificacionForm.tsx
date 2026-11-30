@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import logoGam from '../assets/logo gam.png'
 import { getSupabaseClient } from '../lib/supabaseClient'
 import type { Database } from '../lib/database.types'
 
@@ -29,7 +30,7 @@ type CaiIdentificacionFormProps = {
 type AuthMode = 'login' | 'register' | 'admin'
 
 const inputClassName =
-  'mt-2 block w-full rounded-xl border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-cai-600 focus:ring-cai-600 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400'
+  'mt-2 block w-full rounded-xl border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-cai-600 focus:ring-cai-600 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 lg:py-2.5'
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
@@ -223,26 +224,69 @@ export function CaiIdentificacionForm({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10 sm:px-6">
-      <div className="w-full max-w-md">
-        <header className="mb-6 text-center text-slate-800">
-          <div
-            aria-hidden="true"
-            className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-cai-50 text-sm font-bold tracking-wide text-cai-900"
-          >
-            SMS
-          </div>
-          <h1 className="text-lg font-bold uppercase tracking-wide">
-            Secretaría Municipal de Salud
-          </h1>
-          <p className="mt-2 text-xs font-semibold tracking-[0.18em] text-cai-700">
-            SISTEMA SICOFS · GESTIÓN 2026
-          </p>
-        </header>
+    <main className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#F8FAFC] lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(380px,1fr)]">
+      <section
+        aria-label="Identidad institucional"
+        className="relative isolate flex min-h-[330px] flex-col overflow-hidden bg-gradient-to-br from-[#C81E2B] via-[#B91C1C] to-[#991B1B] px-6 pt-7 sm:px-10 lg:min-h-screen lg:px-12 lg:pt-12 xl:px-16"
+      >
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 top-1/4 h-96 w-96 text-white/10 lg:right-[-5rem] lg:top-1/2 lg:-translate-y-1/2"
+          viewBox="0 0 400 400"
+          fill="none"
+        >
+          <circle cx="200" cy="200" r="155" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="200" cy="200" r="115" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M25 200h70l24-42 44 84 39-66 27 44h146M200 25v70m0 210v70"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+        </svg>
 
+        <img
+          src={logoGam}
+          alt="Gobierno Autónomo Municipal de Montero"
+          className="relative z-10 h-28 w-auto max-w-full shrink-0 self-start object-contain [filter:drop-shadow(1px_0_0_#ffffff)_drop-shadow(-1px_0_0_#ffffff)_drop-shadow(0_1px_0_#ffffff)_drop-shadow(0_-1px_0_#ffffff)_drop-shadow(0_2px_6px_rgba(0,0,0,0.25))] sm:h-32 md:h-36"
+        />
+
+        <div className="relative z-10 flex flex-1 flex-col justify-center py-7 sm:py-8 lg:py-12">
+          <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-white">
+            <span className="text-5xl font-black tracking-tight sm:text-6xl lg:text-8xl">CAI</span>
+            <span aria-hidden="true" className="text-4xl font-light text-white/70 lg:text-6xl">
+              |
+            </span>
+            <span className="max-w-3xl text-lg font-bold leading-tight tracking-wide sm:text-xl lg:text-3xl">
+              COMITÉ DE ANÁLISIS DE INFORMACIÓN
+            </span>
+          </h1>
+        </div>
+
+        <footer className="relative z-10 -mx-6 mt-auto flex min-h-14 items-center bg-[#15803D] px-6 py-3 sm:-mx-10 sm:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16">
+          <a
+            href="https://caimunicipal.netlify.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all text-sm font-medium text-white underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-white sm:break-normal"
+          >
+            https://caimunicipal.netlify.app/
+          </a>
+        </footer>
+      </section>
+
+      <section
+        aria-label="Inicio de sesión"
+        className={`flex min-w-0 flex-col items-center justify-center bg-[#F8FAFC] px-4 py-8 sm:px-6 lg:min-h-screen lg:px-7 lg:py-10 ${
+          mode === 'login' ? 'lg:justify-center' : 'lg:justify-start'
+        }`}
+      >
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8"
+          className={`w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-lg ${
+            mode === 'login'
+              ? 'space-y-3 p-5 lg:space-y-2 lg:p-4'
+              : 'space-y-5 p-6 sm:p-8'
+          }`}
         >
           <div>
             <h2 className="text-xl font-bold text-slate-900">
@@ -252,13 +296,13 @@ export function CaiIdentificacionForm({
                   ? 'Acceso administrador'
                   : 'Crear cuenta de operador'}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {mode === 'login'
-                ? 'Ingrese sus credenciales para acceder al sistema.'
-                : mode === 'admin'
+            {mode !== 'login' && (
+              <p className="mt-1 text-sm text-slate-500">
+                {mode === 'admin'
                   ? 'Ingrese con su cuenta institucional de Supabase Auth.'
                   : 'Registre sus datos para ingresar al sistema CAI.'}
-            </p>
+              </p>
+            )}
           </div>
 
           {registrationMessage && (
@@ -448,7 +492,7 @@ export function CaiIdentificacionForm({
           <p className="text-center text-xs text-slate-400">Compromisos de Gestión CAI · Gestión 2026</p>
           
         </form>
-      </div>
+      </section>
     </main>
   )
 }
