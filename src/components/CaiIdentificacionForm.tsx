@@ -1,5 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import {
+  BarChart3,
+  Eye,
+  EyeOff,
+  Handshake,
+  KeyRound,
+  LockKeyhole,
+  LogIn,
+  ShieldCheck,
+  UserRound,
+  UsersRound,
+} from 'lucide-react'
 import logoGam from '../assets/logo gam.png'
+import logoSus from '../assets/logo_SUS.png'
+import photoMontero from '../assets/Montero.jpeg'
 import { getSupabaseClient } from '../lib/supabaseClient'
 import type { Database } from '../lib/database.types'
 
@@ -62,6 +76,7 @@ export function CaiIdentificacionForm({
   const [establecimientoId, setEstablecimientoId] = useState('')
   const [usuario, setUsuario] = useState('')
   const [contrasena, setContrasena] = useState('')
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [isLoadingEstablecimientos, setIsLoadingEstablecimientos] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -224,275 +239,240 @@ export function CaiIdentificacionForm({
   }
 
   return (
-    <main className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#F8FAFC] lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(380px,1fr)]">
+    <main className="login-shell flex min-h-screen w-full flex-col overflow-x-hidden bg-[#eef2f5] lg:grid lg:grid-cols-[minmax(0,65fr)_minmax(390px,35fr)]">
       <section
         aria-label="Identidad institucional"
-        className="relative isolate flex min-h-[330px] flex-col overflow-hidden bg-gradient-to-br from-[#C81E2B] via-[#B91C1C] to-[#991B1B] px-6 pt-7 sm:px-10 lg:min-h-screen lg:px-12 lg:pt-12 xl:px-16"
+        className="relative isolate flex min-h-[260px] flex-col overflow-hidden text-white lg:min-h-[calc(100vh-72px)]"
       >
-        <svg
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 top-1/4 h-96 w-96 text-white/10 lg:right-[-5rem] lg:top-1/2 lg:-translate-y-1/2"
-          viewBox="0 0 400 400"
-          fill="none"
-        >
-          <circle cx="200" cy="200" r="155" stroke="currentColor" strokeWidth="1.5" />
-          <circle cx="200" cy="200" r="115" stroke="currentColor" strokeWidth="1.5" />
-          <path
-            d="M25 200h70l24-42 44 84 39-66 27 44h146M200 25v70m0 210v70"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-        </svg>
-
-        <img
-          src={logoGam}
-          alt="Gobierno Autónomo Municipal de Montero"
-          className="relative z-10 h-28 w-auto max-w-full shrink-0 self-start object-contain [filter:drop-shadow(1px_0_0_#ffffff)_drop-shadow(-1px_0_0_#ffffff)_drop-shadow(0_1px_0_#ffffff)_drop-shadow(0_-1px_0_#ffffff)_drop-shadow(0_2px_6px_rgba(0,0,0,0.25))] sm:h-32 md:h-36"
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${photoMontero})` }}
         />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(135deg,rgba(170,20,36,.96)_0%,rgba(190,31,43,.88)_48%,rgba(118,24,38,.72)_100%)]"
+        />
+        <div aria-hidden="true" className="absolute -right-28 -top-32 h-80 w-80 rounded-full border border-white/15" />
+        <div aria-hidden="true" className="absolute -bottom-48 right-[-8rem] h-[28rem] w-[28rem] rounded-full border-[70px] border-white/[0.07]" />
 
-        <div className="relative z-10 flex flex-1 flex-col justify-center py-7 sm:py-8 lg:py-12">
-          <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-white">
-            <span className="text-5xl font-black tracking-tight sm:text-6xl lg:text-8xl">CAI</span>
-            <span aria-hidden="true" className="text-4xl font-light text-white/70 lg:text-6xl">
-              |
-            </span>
-            <span className="max-w-3xl text-lg font-bold leading-tight tracking-wide sm:text-xl lg:text-3xl">
+        <header className="relative z-10 flex items-center gap-4 px-5 pt-5 sm:px-8 sm:pt-7 lg:px-12 lg:pt-9 xl:px-16">
+          <img
+            src={logoGam}
+            alt="Gobierno Autónomo Municipal de Montero"
+            className="h-16 w-auto max-w-[200px] object-contain sm:h-20 lg:h-24"
+          />
+          <div className="hidden border-l border-white/50 pl-4 sm:block">
+            <p className="text-lg font-black leading-none tracking-tight lg:text-2xl">MONTERO</p>
+            <p className="mt-1 text-base font-semibold italic text-white/95 lg:text-xl">Construyendo Juntos</p>
+          </div>
+          <img
+            src={logoSus}
+            alt="Sistema Único de Salud"
+            className="ml-auto h-12 w-auto object-contain opacity-95 sm:h-16 lg:h-20"
+          />
+        </header>
+
+        <div className="relative z-10 flex flex-1 flex-col justify-center px-5 py-5 sm:px-8 lg:px-12 lg:py-8 xl:px-16">
+          <h1 className="flex items-center gap-3 text-white sm:gap-5">
+            <span className="text-5xl font-black tracking-tight drop-shadow-sm sm:text-6xl lg:text-7xl xl:text-8xl">CAI</span>
+            <span aria-hidden="true" className="h-12 w-px bg-white/70 sm:h-16 lg:h-20" />
+            <span className="max-w-xl text-sm font-bold leading-tight tracking-[0.08em] sm:text-xl lg:text-2xl xl:text-3xl">
               COMITÉ DE ANÁLISIS DE INFORMACIÓN
             </span>
           </h1>
+          <p className="mt-4 max-w-xl text-sm font-medium leading-snug text-white/95 sm:text-base lg:mt-6 lg:text-lg xl:text-xl">
+            Gestión Municipal más eficiente,<br className="hidden sm:block" /> con información confiable
+          </p>
         </div>
 
-        <footer className="relative z-10 -mx-6 mt-auto flex min-h-14 items-center bg-[#15803D] px-6 py-3 sm:-mx-10 sm:px-10 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16">
-          <a
-            href="https://caimunicipal.netlify.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="break-all text-sm font-medium text-white underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-white sm:break-normal"
-          >
-            https://caimunicipal.netlify.app/
-          </a>
-        </footer>
+        <div className="relative z-10 mx-5 mb-5 grid grid-cols-2 gap-2 sm:mx-8 sm:grid-cols-4 sm:gap-3 lg:mx-12 lg:mb-8 xl:mx-16">
+          {[
+            { label: 'Análisis de Datos', icon: BarChart3 },
+            { label: 'Información Segura', icon: ShieldCheck },
+            { label: 'Transparencia', icon: Handshake },
+            { label: 'Servicio Municipal', icon: UsersRound },
+          ].map(({ label, icon: Icon }) => (
+            <div
+              key={label}
+              className="flex min-h-16 items-center gap-2 rounded-xl border border-white/20 bg-[#7e1728]/35 px-3 py-3 backdrop-blur-sm sm:min-h-20 sm:flex-col sm:justify-center sm:gap-1.5"
+            >
+              <Icon className="h-5 w-5 shrink-0 text-white sm:h-7 sm:w-7" aria-hidden="true" />
+              <span className="text-xs font-bold leading-tight sm:text-center sm:text-sm">{label}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section
-        aria-label="Inicio de sesión"
-        className={`flex min-w-0 flex-col items-center justify-center bg-[#F8FAFC] px-4 py-8 sm:px-6 lg:min-h-screen lg:px-7 lg:py-10 ${
-          mode === 'login' ? 'lg:justify-center' : 'lg:justify-start'
-        }`}
+        aria-label={mode === 'login' ? 'Inicio de sesión' : mode === 'admin' ? 'Acceso administrador' : 'Registro de operador'}
+        className="flex min-w-0 flex-col items-center justify-center px-4 py-8 sm:px-8 lg:min-h-[calc(100vh-72px)] lg:px-6 lg:py-6"
       >
         <form
           onSubmit={handleSubmit}
-          className={`w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-lg ${
-            mode === 'login'
-              ? 'space-y-3 p-5 lg:space-y-2 lg:p-4'
-              : 'space-y-5 p-6 sm:p-8'
+          className={`login-card w-full max-w-[430px] rounded-[20px] border border-white/80 bg-white px-5 py-6 shadow-[0_24px_60px_-30px_rgba(15,23,42,.38)] sm:px-8 ${
+            mode === 'login' ? 'space-y-4' : 'space-y-4'
           }`}
         >
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">
+          <div className="text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#c81e2b] text-white shadow-[0_10px_24px_-10px_rgba(200,30,43,.75)]">
+              {mode === 'admin' ? <ShieldCheck className="h-7 w-7" /> : mode === 'register' ? <UserRound className="h-7 w-7" /> : <LockKeyhole className="h-7 w-7" />}
+            </div>
+            <h2 className="mt-3 text-xl font-extrabold text-[#17324d] sm:text-2xl">
               {mode === 'login'
                 ? 'Iniciar sesión'
                 : mode === 'admin'
                   ? 'Acceso administrador'
                   : 'Crear cuenta de operador'}
             </h2>
-            {mode !== 'login' && (
-              <p className="mt-1 text-sm text-slate-500">
-                {mode === 'admin'
-                  ? 'Ingrese con su cuenta institucional de Supabase Auth.'
-                  : 'Registre sus datos para ingresar al sistema CAI.'}
-              </p>
-            )}
+            <p className="mt-1 text-sm text-slate-500">
+              {mode === 'login'
+                ? 'Acceda al sistema CAI'
+                : mode === 'admin'
+                  ? 'Ingrese con su cuenta institucional'
+                  : 'Registre sus datos para ingresar al sistema'}
+            </p>
           </div>
 
           {registrationMessage && (
-            <div
-              role="status"
-              className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-            >
+            <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
               {registrationMessage}
             </div>
           )}
 
           {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-            >
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
               {error}
             </div>
           )}
 
           {mode === 'register' && (
             <>
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-semibold text-[#17324d]">
                 Nombre completo
-                <input
-                  className={inputClassName}
-                  type="text"
-                  autoComplete="name"
-                  placeholder="Ingrese su nombre completo"
-                  value={nombreCompleto}
-                  onChange={(event) => setNombreCompleto(event.target.value)}
-                  required
-                />
+                <input className={inputClassName} type="text" autoComplete="name" placeholder="Ingrese su nombre completo" value={nombreCompleto} onChange={(event) => setNombreCompleto(event.target.value)} required />
               </label>
-
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-semibold text-[#17324d]">
                 Cédula de identidad
-                <input
-                  className={inputClassName}
-                  type="text"
-                  autoComplete="off"
-                  inputMode="text"
-                  placeholder="Ingrese su número de cédula"
-                  value={cedula}
-                  onChange={(event) => setCedula(event.target.value)}
-                  required
-                />
+                <input className={inputClassName} type="text" autoComplete="off" inputMode="text" placeholder="Ingrese su número de cédula" value={cedula} onChange={(event) => setCedula(event.target.value)} required />
               </label>
-
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-semibold text-[#17324d]">
                 Teléfono
-                <input
-                  className={inputClassName}
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  placeholder="Ingrese un número de contacto"
-                  value={telefono}
-                  onChange={(event) => setTelefono(event.target.value)}
-                />
+                <input className={inputClassName} type="tel" autoComplete="tel" inputMode="tel" placeholder="Ingrese un número de contacto" value={telefono} onChange={(event) => setTelefono(event.target.value)} />
               </label>
-
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-semibold text-[#17324d]">
                 Centro de salud
-                <select
-                  className={inputClassName}
-                  value={establecimientoId}
-                  onChange={(event) => setEstablecimientoId(event.target.value)}
-                  disabled={isLoadingEstablecimientos || establecimientos.length === 0}
-                  required
-                >
+                <select className={inputClassName} value={establecimientoId} onChange={(event) => setEstablecimientoId(event.target.value)} disabled={isLoadingEstablecimientos || establecimientos.length === 0} required>
                   <option value="">
-                    {isLoadingEstablecimientos
-                      ? 'Cargando establecimientos…'
-                      : establecimientos.length === 0
-                        ? 'No hay establecimientos disponibles'
-                        : 'Seleccione su centro de salud'}
+                    {isLoadingEstablecimientos ? 'Cargando establecimientos…' : establecimientos.length === 0 ? 'No hay establecimientos disponibles' : 'Seleccione su centro de salud'}
                   </option>
                   {establecimientos.map((establecimiento) => (
-                    <option key={establecimiento.id} value={establecimiento.id}>
-                      {establecimiento.nombre}
-                    </option>
+                    <option key={establecimiento.id} value={establecimiento.id}>{establecimiento.nombre}</option>
                   ))}
                 </select>
-                {establecimientosError && (
-                  <span role="alert" className="mt-2 block text-xs text-rose-700">
-                    {establecimientosError}
-                  </span>
-                )}
+                {establecimientosError && <span role="alert" className="mt-2 block text-xs text-rose-700">{establecimientosError}</span>}
               </label>
             </>
           )}
 
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="block text-sm font-semibold text-[#17324d]">
             {mode === 'admin' ? 'Correo de administrador' : 'Usuario'}
-            <input
-              className={inputClassName}
-              type={mode === 'admin' ? 'email' : 'text'}
-              autoComplete={mode === 'admin' ? 'email' : 'username'}
-              placeholder={mode === 'admin' ? 'Ingrese su correo institucional' : 'Ingrese su usuario'}
-              value={usuario}
-              onChange={(event) => setUsuario(event.target.value)}
-              required
-            />
+            <div className="relative mt-2">
+              <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden="true" />
+              <input
+                className="block w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#c81e2b] focus:ring-2 focus:ring-[#c81e2b]/15"
+                type={mode === 'admin' ? 'email' : 'text'}
+                autoComplete={mode === 'admin' ? 'email' : 'username'}
+                placeholder={mode === 'admin' ? 'Ingrese su correo institucional' : 'Ingrese su usuario'}
+                value={usuario}
+                onChange={(event) => setUsuario(event.target.value)}
+                required
+              />
+            </div>
           </label>
 
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="block text-sm font-semibold text-[#17324d]">
             Contraseña
-            <input
-              className={inputClassName}
-              type="password"
-              autoComplete={mode !== 'register' ? 'current-password' : 'new-password'}
-              placeholder={mode === 'register' ? 'Mínimo 8 caracteres' : 'Ingrese su contraseña'}
-              minLength={mode === 'register' ? 8 : undefined}
-              value={contrasena}
-              onChange={(event) => setContrasena(event.target.value)}
-              required
-            />
+            <div className="relative mt-2">
+              <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden="true" />
+              <input
+                className="block w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-12 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#c81e2b] focus:ring-2 focus:ring-[#c81e2b]/15"
+                type={isPasswordVisible ? 'text' : 'password'}
+                autoComplete={mode !== 'register' ? 'current-password' : 'new-password'}
+                placeholder={mode === 'register' ? 'Mínimo 8 caracteres' : 'Ingrese su contraseña'}
+                minLength={mode === 'register' ? 8 : undefined}
+                value={contrasena}
+                onChange={(event) => setContrasena(event.target.value)}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setIsPasswordVisible((visible) => !visible)}
+                className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-[#17324d] focus:outline-none focus:ring-2 focus:ring-[#c81e2b]"
+                aria-label={isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              >
+                {isPasswordVisible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
           </label>
 
           <button
             type="submit"
-            disabled={
-              isSubmitting ||
-              (mode === 'register' &&
-                (isLoadingEstablecimientos || establecimientos.length === 0))
-            }
-            className="inline-flex w-full items-center justify-center rounded-xl bg-[#0d4859] px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0a3947] focus:outline-none focus:ring-2 focus:ring-[#0d4859] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300"
+            disabled={isSubmitting || (mode === 'register' && (isLoadingEstablecimientos || establecimientos.length === 0))}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#c81e2b] px-5 py-3.5 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(200,30,43,.8)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#ad1724] focus:outline-none focus:ring-2 focus:ring-[#c81e2b] focus:ring-offset-2 disabled:cursor-not-allowed disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none"
           >
-            {isSubmitting
-              ? mode === 'register' ? 'Registrando…' : 'Ingresando…'
-              : mode === 'register' ? 'Registrarse' : mode === 'admin' ? 'Ingresar como administrador' : 'Iniciar sesión'}
-          </button>
-
-          <p className="text-center text-sm text-slate-600">
-            {mode === 'login' ? (
+            {isSubmitting ? (
               <>
-                ¿No tiene una cuenta?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('register')}
-                  className="font-semibold text-cai-700 underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-cai-600"
-                >
-                  Registrarse
-                </button>
-                {' o '}
-                <button
-                  type="button"
-                  onClick={onGuestAccess}
-                  className="font-semibold text-cai-700 underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-cai-600"
-                >
-                  Ingresar como Invitado
-                </button>
-              </>
-            ) : mode === 'register' ? (
-              <>
-                ¿Ya tiene una cuenta?{' '}
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className="font-semibold text-cai-700 underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-cai-600"
-                >
-                  Iniciar sesión
-                </button>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
+                {mode === 'register' ? 'Registrando…' : 'Ingresando…'}
               </>
             ) : (
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className="font-semibold text-cai-700 underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-cai-600"
-              >
-                Volver al acceso de operadores
-              </button>
+              <>
+                {mode === 'admin' ? <ShieldCheck className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
+                {mode === 'register' ? 'Registrarse' : mode === 'admin' ? 'Ingresar como administrador' : 'Iniciar sesión'}
+              </>
             )}
-          </p>
-          {mode === 'login' && (
+          </button>
+
+          {mode === 'login' ? (
+            <div className="space-y-2 text-center text-sm text-slate-600">
+              <p>
+                ¿No tiene una cuenta?{' '}
+                <button type="button" onClick={() => switchMode('register')} className="font-bold text-[#15803d] underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-[#15803d]">Registrarse</button>
+              </p>
+              <p>
+                <button type="button" onClick={onGuestAccess} className="inline-flex items-center gap-2 font-bold text-[#15803d] underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-[#15803d]">
+                  <UsersRound className="h-4 w-4" />Ingresar como Invitado
+                </button>
+              </p>
+              <button type="button" onClick={() => switchMode('admin')} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#16856c]/25 bg-[#eff8f5] px-4 py-3 font-bold text-[#116b57] transition hover:border-[#16856c]/50 hover:bg-[#d9eee7] focus:outline-none focus:ring-2 focus:ring-[#16856c]">
+                <ShieldCheck className="h-5 w-5" />Acceso administrador
+              </button>
+            </div>
+          ) : (
             <p className="text-center text-sm text-slate-600">
-              <button
-                type="button"
-                onClick={() => switchMode('admin')}
-                className="font-semibold text-cai-700 underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-cai-600"
-              >
-                Acceso administrador
+              <button type="button" onClick={() => switchMode('login')} className="font-bold text-[#15803d] underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-[#15803d]">
+                Volver al inicio de sesión
               </button>
             </p>
           )}
-          <p className="text-center text-xs text-slate-400">Compromisos de Gestión CAI · Gestión 2026</p>
-          
+
+          <p className="border-t border-slate-100 pt-4 text-center text-[11px] font-medium text-slate-400">
+            Compromisos de Gestión CAI · Gestión 2026
+          </p>
         </form>
       </section>
+
+      <footer className="flex min-h-[72px] items-center justify-between gap-4 bg-[#123d36] px-5 py-3 text-white lg:col-span-2 sm:px-8 lg:px-10">
+        <div className="flex items-center gap-3">
+          <img src={logoGam} alt="" className="h-10 w-10 rounded-full bg-white object-contain sm:h-11 sm:w-11" />
+          <div>
+            <p className="text-xs font-bold sm:text-sm">Gobierno Autónomo Municipal de Montero</p>
+            <p className="mt-0.5 text-[11px] text-white/75 sm:text-xs">Montero · Santa Cruz · Bolivia</p>
+          </div>
+        </div>
+        <p className="hidden text-right text-sm font-semibold italic text-white/90 md:block">Juntos por una mejor ciudad</p>
+      </footer>
     </main>
   )
 }
