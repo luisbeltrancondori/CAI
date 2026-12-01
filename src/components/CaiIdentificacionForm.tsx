@@ -246,8 +246,12 @@ export function CaiIdentificacionForm({
       >
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${photoMontero})` }}
+          className="absolute inset-0 bg-no-repeat"
+          style={{
+            backgroundImage: `url(${photoMontero})`,
+            backgroundSize: 'auto 180%',
+            backgroundPosition: '72% 12%',
+          }}
         />
         <div
           aria-hidden="true"
@@ -286,7 +290,7 @@ export function CaiIdentificacionForm({
           </p>
         </div>
 
-        <div className="relative z-10 mx-5 mb-5 grid grid-cols-2 gap-2 sm:mx-8 sm:grid-cols-4 sm:gap-3 lg:mx-12 lg:mb-8 xl:mx-16">
+        <div className="relative z-10 mx-5 mb-5 grid grid-cols-2 gap-6 select-none sm:mx-8 sm:grid-cols-4 lg:mx-12 lg:mb-8 xl:mx-16">
           {[
             { label: 'Análisis de Datos', icon: BarChart3 },
             { label: 'Información Segura', icon: ShieldCheck },
@@ -295,10 +299,10 @@ export function CaiIdentificacionForm({
           ].map(({ label, icon: Icon }) => (
             <div
               key={label}
-              className="flex min-h-16 items-center gap-2 rounded-xl border border-white/20 bg-[#7e1728]/35 px-3 py-3 backdrop-blur-sm sm:min-h-20 sm:flex-col sm:justify-center sm:gap-1.5"
+              className="flex min-h-16 flex-col items-center justify-center gap-2 text-center"
             >
-              <Icon className="h-5 w-5 shrink-0 text-white sm:h-7 sm:w-7" aria-hidden="true" />
-              <span className="text-xs font-bold leading-tight sm:text-center sm:text-sm">{label}</span>
+              <Icon className="h-6 w-6 text-white sm:h-7 sm:w-7" aria-hidden="true" />
+              <span className="text-sm font-semibold text-white">{label}</span>
             </div>
           ))}
         </div>
@@ -457,7 +461,7 @@ export function CaiIdentificacionForm({
             </p>
           )}
 
-          <p className="border-t border-slate-100 pt-4 text-center text-[11px] font-medium text-slate-400">
+          <p className="border-t border-slate-100 pt-4 text-center text-[11px] font-medium text-slate-600">
             Compromisos de Gestión CAI · Gestión 2026
           </p>
         </form>
