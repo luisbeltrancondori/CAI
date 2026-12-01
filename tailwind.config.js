@@ -7,11 +7,11 @@ export default {
     extend: {
       colors: {
         cai: {
-          50: '#eff8f5',
-          100: '#d9eee7',
-          600: '#16856c',
-          700: '#116b57',
-          900: '#123d36',
+          50: '#fef2f2',
+          100: '#fee2e2',
+          600: '#dc2626',
+          700: '#b91c1c',
+          900: '#7f1d1d',
         },
       },
       boxShadow: {

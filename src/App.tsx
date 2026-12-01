@@ -18,15 +18,22 @@ import {
 } from './components/CaiIdentificacionForm'
 import { CaiAprobaciones } from './components/CaiAprobaciones'
 import { CaiRegistroForm } from './components/CaiRegistroForm'
+import {
+  OperatorAccessError,
+  restoreOperatorSession,
+  revokeOperatorSession,
+} from './lib/operatorAccess'
 import { getSupabaseClient } from './lib/supabaseClient'
 import type { Database } from './lib/database.types'
 import logoGam from './assets/logo gam.png'
 import logoSus from './assets/logo_SUS.png'
+import photoMontero from './assets/Montero.jpeg'
 
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
-type ActiveView = 'inicio' | 'registro' | 'reportes'
-type AdminView = 'aprobaciones' | 'matriz'
+type Establecimiento = Pick<Database['public']['Tables']['cai_establecimientos']['Row'], 'id' | 'nombre'>
+type ActiveView = 'inicio' | 'registro' | 'reportes' | 'matriz' | 'aprobaciones'
+type AppRole = 'administrador' | 'operador' | 'invitado'
 const CaiReportes = lazy(() =>
   import('./components/CaiReportes').then((module) => ({ default: module.CaiReportes })),
 )
@@ -34,121 +41,20 @@ const CaiMatrizRevision = lazy(() =>
   import('./components/CaiMatrizRevision').then((module) => ({ default: module.CaiMatrizRevision })),
 )
 
-type AdminSidebarProps = {
-  activeView: AdminView
-  adminEmail: string
-  onSelectView: (view: AdminView) => void
-  onSignOut: () => void
-  isMobile?: boolean
-  onCloseMobile?: () => void
-  isCollapsed?: boolean
-  onToggleCollapsed?: () => void
-}
-
-function AdminSidebar({
-  activeView,
-  adminEmail,
-  onSelectView,
-  onSignOut,
-  isMobile = false,
-  onCloseMobile,
-  isCollapsed = false,
-  onToggleCollapsed,
-}: AdminSidebarProps) {
-  const links: { view: AdminView; label: string; icon: typeof ShieldCheck }[] = [
-    { view: 'aprobaciones', label: 'Aprobación de Operadores', icon: ShieldCheck },
-    { view: 'matriz', label: 'Matriz Mensual', icon: TableProperties },
-  ]
-
-  return (
-    <aside
-      className={`flex flex-col bg-[#0d4859] text-white shadow-xl ${
-        isMobile
-          ? 'relative z-auto h-full w-full'
-          : `fixed inset-y-0 left-0 z-30 ${isCollapsed ? 'w-16' : 'w-64'}`
-      }`}
-    >
-      <div className={`flex items-center border-b border-white/15 py-4 ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
-        {!isCollapsed && <span className="text-sm font-bold">Administración CAI</span>}
-        {isMobile ? (
-          <button
-            type="button"
-            aria-label="Cerrar menú de navegación"
-            onClick={onCloseMobile}
-            className="rounded-lg p-2 text-white hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
-          >
-            <X size={20} />
-          </button>
-        ) : onToggleCollapsed ? (
-          <button
-            type="button"
-            aria-label={isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
-            aria-expanded={!isCollapsed}
-            onClick={onToggleCollapsed}
-            className="rounded-lg px-2 py-1 text-white hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
-          >
-            {isCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-          </button>
-        ) : null}
-      </div>
-      {!isCollapsed && (
-        <div className="border-b border-white/15 px-5 py-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-200">Administrador</p>
-          <p className="mt-2 break-all text-sm text-white">{adminEmail}</p>
-        </div>
-      )}
-      <nav aria-label="Navegación administrativa" className="flex-1 space-y-1 px-3 py-5">
-        {links.map(({ view, label, icon: Icon }) => (
-          <button
-            key={view}
-            type="button"
-            aria-current={activeView === view ? 'page' : undefined}
-            title={isCollapsed ? label : undefined}
-            onClick={() => {
-              onSelectView(view)
-              onCloseMobile?.()
-            }}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-white ${
-              activeView === view
-                ? 'bg-white font-semibold text-[#0d4859] shadow-sm'
-                : 'text-teal-50 hover:bg-white/10'
-            }`}
-          >
-            <Icon size={19} aria-hidden="true" />
-            {!isCollapsed && <span>{label}</span>}
-          </button>
-        ))}
-      </nav>
-      <div className="border-t border-white/15 p-3">
-        <button
-          type="button"
-          onClick={onSignOut}
-          title={isCollapsed ? 'Cerrar sesión' : undefined}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-teal-50 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
-        >
-          <LogOut size={18} aria-hidden="true" />
-          {!isCollapsed && <span>Cerrar sesión</span>}
-        </button>
-      </div>
-    </aside>
-  )
-}
-
 type SidebarProps = {
   activeView: ActiveView
-  isGuest: boolean
-  onHome: () => void
-  onOpenRegistration: () => void
-  onOpenReports: () => void
+  role: AppRole
+  adminEmail: string
+  session: CaiSession | null
+  onSelectView: (view: ActiveView) => void
   onLogout: () => void
-  session: CaiSession
   isMobile?: boolean
   onCloseMobile?: () => void
   isCollapsed?: boolean
   onToggleCollapsed?: () => void
 }
 
-function readStoredSession(): CaiSession | null {
+function readStoredAccessToken(): string | null {
   try {
     const storedSession = localStorage.getItem(SESSION_STORAGE_KEY)
     if (!storedSession) return null
@@ -157,21 +63,13 @@ function readStoredSession(): CaiSession | null {
     if (
       typeof session === 'object' &&
       session !== null &&
-      'responsable' in session &&
-      'telefono' in session &&
-      'establecimientoId' in session &&
-      'establecimientoNombre' in session &&
-      'operadorId' in session &&
-      'usuario' in session &&
-      typeof session.operadorId === 'string' &&
-      typeof session.usuario === 'string' &&
-      typeof session.responsable === 'string' &&
-      typeof session.telefono === 'string' &&
-      typeof session.establecimientoId === 'string' &&
-      typeof session.establecimientoNombre === 'string'
+      'accessToken' in session &&
+      typeof session.accessToken === 'string' &&
+      session.accessToken.length >= 64
     ) {
-      return session as CaiSession
+      return session.accessToken
     }
+    localStorage.removeItem(SESSION_STORAGE_KEY)
   } catch {
     localStorage.removeItem(SESSION_STORAGE_KEY)
   }
@@ -181,10 +79,9 @@ function readStoredSession(): CaiSession | null {
 
 function Sidebar({
   activeView,
-  isGuest,
-  onHome,
-  onOpenRegistration,
-  onOpenReports,
+  role,
+  adminEmail,
+  onSelectView,
   onLogout,
   session,
   isMobile = false,
@@ -192,9 +89,36 @@ function Sidebar({
   isCollapsed = false,
   onToggleCollapsed,
 }: SidebarProps) {
+  const allLinks: { view: ActiveView; label: string; icon: typeof Home }[] = [
+    { view: 'inicio', label: 'Inicio', icon: Home },
+    { view: 'registro', label: 'Registro de Datos', icon: ClipboardList },
+    { view: 'reportes', label: 'Reportes de Cobertura', icon: BarChart3 },
+    { view: 'matriz', label: 'Matriz Mensual', icon: TableProperties },
+    { view: 'aprobaciones', label: 'Aprobación de Operadores', icon: ShieldCheck },
+  ]
+  const links = allLinks.filter(({ view }) => {
+    if (role === 'administrador') return true
+    if (role === 'operador') return view === 'inicio' || view === 'registro' || view === 'reportes'
+    return view === 'inicio' || view === 'reportes'
+  })
+
+  const profileTitle = role === 'administrador'
+    ? 'Administrador'
+    : role === 'invitado'
+      ? 'Acceso de invitado'
+      : 'Establecimiento activo'
+  const profileName = role === 'administrador'
+    ? adminEmail
+    : session?.establecimientoNombre ?? ''
+  const profileDescription = role === 'administrador'
+    ? 'Acceso administrativo completo'
+    : role === 'invitado'
+      ? 'Modo de solo lectura'
+      : `Operador · ${session?.responsable ?? ''}`
+
   return (
     <aside
-      className={`flex flex-col bg-[#0d4859] text-white shadow-xl transition-all duration-300 ${
+      className={`flex flex-col border-r border-slate-200 bg-white text-slate-700 shadow-sm transition-all duration-300 ${
         isMobile
           ? 'relative z-auto h-full w-full'
           : `fixed inset-y-0 left-0 z-30 ${isCollapsed ? 'w-16' : 'w-64'}`
@@ -202,18 +126,25 @@ function Sidebar({
     >
       {!isMobile && (
         <div
-          className={`flex items-center border-b border-white/15 py-4 ${
+          className={`flex items-center border-b border-slate-200 py-4 ${
             isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
-          {!isCollapsed && <span className="text-sm font-bold">Navegación CAI</span>}
+          {!isCollapsed && (
+            <div className="flex min-w-0 items-center gap-2">
+              <img src={logoGam} alt="" className="h-9 w-9 shrink-0 object-contain" />
+              <span className="truncate text-sm font-bold text-slate-800">
+                {role === 'administrador' ? 'Administración CAI' : 'CAI 2026'}
+              </span>
+            </div>
+          )}
           {onToggleCollapsed && (
             <button
               type="button"
               aria-label={isCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
               aria-expanded={!isCollapsed}
               onClick={onToggleCollapsed}
-              className="rounded-lg px-2 py-1 text-lg text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
+              className="rounded-lg px-2 py-1 text-lg text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#b91c1c]"
             >
               {isCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
             </button>
@@ -221,14 +152,19 @@ function Sidebar({
         </div>
       )}
       {isMobile && (
-        <div className="flex items-center justify-between border-b border-white/15 px-5 py-4">
-          <span className="text-sm font-bold">Navegación CAI</span>
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <img src={logoGam} alt="" className="h-9 w-9 object-contain" />
+            <span className="text-sm font-bold text-slate-800">
+              {role === 'administrador' ? 'Administración CAI' : 'CAI 2026'}
+            </span>
+          </div>
           {onCloseMobile && (
             <button
               type="button"
               aria-label="Cerrar menú de navegación"
               onClick={onCloseMobile}
-              className="rounded-lg p-2 text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
+              className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#b91c1c]"
             >
               <X size={20} />
             </button>
@@ -236,98 +172,74 @@ function Sidebar({
         </div>
       )}
 
-      <div className={`border-b border-white/15 py-5 ${isCollapsed ? 'px-2 text-center' : 'px-5'}`}>
+      <div className={`border-b border-slate-200 py-5 ${isCollapsed ? 'px-2 text-center' : 'px-5'}`}>
         {!isCollapsed ? (
           <>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">
-              {isGuest ? 'Acceso de invitado' : 'Establecimiento activo'}
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b91c1c]">
+              {profileTitle}
             </p>
-            <p className="mt-2 text-sm font-bold leading-5 text-white">{session.establecimientoNombre}</p>
-            <p className="mt-3 text-xs leading-5 text-teal-100">
-              {isGuest ? 'Modo de solo lectura' : `Operador · ${session.responsable}`}
-              {session.telefono && <span className="block">Contacto · {session.telefono}</span>}
+            <p className="mt-2 break-words text-sm font-bold leading-5 text-slate-800">{profileName}</p>
+            <p className="mt-3 text-xs leading-5 text-slate-500">
+              {profileDescription}
+              {role === 'operador' && session?.telefono && (
+                <span className="block">Contacto · {session.telefono}</span>
+              )}
             </p>
             <button
               type="button"
               onClick={onLogout}
-              className="mt-4 flex w-full items-center gap-2 rounded-lg border border-white/30 px-3 py-2 text-left text-xs font-semibold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
+              className="mt-4 flex w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:border-[#b91c1c]/30 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-[#b91c1c]"
             >
               <LogOut size={15} />
-              {isGuest ? 'Salir del modo invitado' : 'Cambiar Centro / Salir'}
+              {role === 'invitado' ? 'Salir del modo invitado' : 'Cerrar sesión'}
             </button>
           </>
         ) : (
-          <span title={session.establecimientoNombre} className="text-sm font-bold">
-            {session.establecimientoNombre.slice(0, 1)}
+          <span title={profileName} className="text-sm font-bold">
+            {profileName.slice(0, 1)}
           </span>
         )}
       </div>
 
       <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 py-5">
         <div className="mb-5 space-y-1">
-          {!isGuest && (
+          {links.map(({ view, label, icon: Icon }) => (
             <button
+              key={view}
               type="button"
-              aria-current={activeView === 'inicio' ? 'page' : undefined}
-              onClick={onHome}
-              title={isCollapsed ? 'Inicio' : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-white ${
-                activeView === 'inicio'
-                  ? 'bg-white font-semibold text-[#0d4859] shadow-sm'
-                  : 'text-teal-50 hover:bg-white/10'
+              aria-current={activeView === view ? 'page' : undefined}
+              onClick={() => {
+                onSelectView(view)
+                onCloseMobile?.()
+              }}
+              title={isCollapsed ? label : undefined}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-[#b91c1c] ${
+                activeView === view
+                  ? 'bg-[#b91c1c] font-semibold text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <Home size={19} aria-hidden="true" />
-              {!isCollapsed && <span>INICIO</span>}
+              <Icon size={19} aria-hidden="true" />
+              {!isCollapsed && <span>{label}</span>}
             </button>
-          )}
-          {!isGuest && (
-            <button
-              type="button"
-              aria-current={activeView === 'registro' ? 'page' : undefined}
-              onClick={onOpenRegistration}
-              title={isCollapsed ? 'Registro de datos' : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-white ${
-                activeView === 'registro'
-                  ? 'bg-white font-semibold text-[#0d4859] shadow-sm'
-                  : 'text-teal-50 hover:bg-white/10'
-              }`}
-            >
-              <ClipboardList size={19} aria-hidden="true" />
-              {!isCollapsed && <span>Registro de Datos</span>}
-            </button>
-          )}
-          <button
-            type="button"
-            aria-current={activeView === 'reportes' ? 'page' : undefined}
-            onClick={onOpenReports}
-            title={isCollapsed ? 'Reportes de Cobertura' : undefined}
-            className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition focus:outline-none focus:ring-2 focus:ring-white ${
-              activeView === 'reportes'
-                ? 'bg-white font-semibold text-[#0d4859] shadow-sm'
-                : 'text-teal-50 hover:bg-white/10'
-            }`}
-          >
-            <BarChart3 size={19} aria-hidden="true" />
-            {!isCollapsed && <span>Reportes de Cobertura</span>}
-          </button>
+          ))}
         </div>
       </nav>
 
       {!isCollapsed && (
-        <div className="border-t border-white/15 px-5 py-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-white">SICOFS · CAI 2026</p>
-          <p className="mt-1 text-xs text-teal-200">Secretaría Municipal de Salud</p>
+        <div className="border-t border-slate-200 px-5 py-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-800">SICOFS · CAI 2026</p>
+          <p className="mt-1 text-xs text-slate-500">Secretaría Municipal de Salud</p>
         </div>
       )}
       {isCollapsed && (
-        <div className="border-t border-white/15 px-2 py-3">
+        <div className="border-t border-slate-200 px-2 py-3">
           <button
             type="button"
-            aria-label={isGuest ? 'Salir del modo invitado' : 'Cambiar Centro / Salir'}
-            title={isGuest ? 'Salir del modo invitado' : 'Cambiar Centro / Salir'}
+            aria-label={role === 'invitado' ? 'Salir del modo invitado' : 'Cerrar sesión'}
+            title={role === 'invitado' ? 'Salir del modo invitado' : 'Cerrar sesión'}
             onClick={onLogout}
-            className="w-full rounded-lg px-2 py-2 text-sm text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white"
+            className="w-full rounded-lg px-2 py-2 text-sm text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#b91c1c]"
           >
             <LogOut size={18} className="mx-auto" />
           </button>
@@ -337,98 +249,142 @@ function Sidebar({
   )
 }
 
-function InstitutionalBanner() {
+function InstitutionalBanner({
+  role,
+  adminEmail,
+  session,
+}: {
+  role: AppRole
+  adminEmail: string
+  session: CaiSession | null
+}) {
+  const profileName = role === 'administrador'
+    ? adminEmail
+    : role === 'invitado'
+      ? 'Invitado · Solo lectura'
+      : session?.responsable ?? ''
+  const profileContext = role === 'administrador'
+    ? 'Acceso administrativo'
+    : session?.establecimientoNombre ?? ''
+
   return (
     <header
-  aria-label="Identidad institucional"
-  className="mb-6 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-gradient-to-r from-[#0a2e35] via-[#0d3c45] to-[#134e5a] px-5 py-5 shadow-lg sm:px-7"
->
-  {/* 1. Logo Izquierdo */}
-  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white p-2 shadow-sm">
-    <img
-      src={logoGam}
-      alt="Logotipo del Gobierno Autónomo Municipal de Montero"
-      className="h-full w-full object-contain"
-    />
-  </div>
-
-  {/* 2. Texto Centrado que ocupa el espacio intermedio */}
-  <div className="flex-1 text-center px-4 min-w-0">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200 sm:text-sm">
-      Gobierno Autónomo Municipal de Montero
-    </p>
-    <p className="mt-1 text-sm font-medium text-white sm:text-base">
-      Secretaría Municipal de Salud
-    </p>
-    <p className="mt-1 text-sm font-medium text-white sm:text-base">
-      Comité de Análisis de Información (CAI)
-    </p>
-  </div>
-
-  {/* 3. Logo Derecho */}
-  <div className="flex shrink-0 items-center rounded-xl bg-white px-4 py-2.5 shadow-sm">
-    <img
-      src={logoSus}
-      alt="Insignia del Sistema Único de Salud"
-      className="h-10 w-auto object-contain sm:h-12"
-    />
-  </div>
-</header>
+      aria-label="Identidad institucional"
+      className="mb-6 grid gap-4 rounded-2xl border border-slate-200 border-t-4 border-t-[#b91c1c] bg-white px-4 py-4 shadow-sm sm:px-6 md:grid-cols-[auto_1fr_auto] md:items-center"
+    >
+      <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-50 p-1.5">
+        <img
+          src={logoGam}
+          alt="Logotipo del Gobierno Autónomo Municipal de Montero"
+          className="h-full w-full object-contain"
+        />
+      </div>
+      <div className="min-w-0 text-left md:text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-800 sm:text-sm">
+          Gobierno Autónomo Municipal de Montero
+        </p>
+        <p className="mt-1 text-sm text-slate-600">Secretaría Municipal de Salud</p>
+        <p className="mt-0.5 text-sm font-semibold text-[#b91c1c]">
+          Comité de Análisis de Información (CAI)
+        </p>
+      </div>
+      <div className="flex min-w-0 items-center gap-3 md:justify-end">
+        <div className="flex shrink-0 items-center rounded-xl bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">
+          <img
+            src={logoSus}
+            alt="Insignia del Sistema Único de Salud"
+            className="h-9 w-auto object-contain sm:h-10"
+          />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-slate-800">{profileName}</p>
+          <p className="truncate text-xs text-slate-500">{profileContext}</p>
+        </div>
+      </div>
+    </header>
   )
 }
 
 export function App() {
-  const [session, setSession] = useState<CaiSession | null>(readStoredSession)
+  const [session, setSession] = useState<CaiSession | null>(null)
+  const [operatorAccessToken, setOperatorAccessToken] = useState('')
   const [isGuestSession, setIsGuestSession] = useState(false)
   const [adminEmail, setAdminEmail] = useState('')
-  const [adminView, setAdminView] = useState<AdminView>('aprobaciones')
-  const [isCheckingAdminSession, setIsCheckingAdminSession] = useState(true)
+  const [isCheckingAccess, setIsCheckingAccess] = useState(true)
   const [adminAuthError, setAdminAuthError] = useState('')
   const [grupos, setGrupos] = useState<Grupo[]>([])
+  const [establecimientos, setEstablecimientos] = useState<Establecimiento[]>([])
+  const [adminEstablecimientoId, setAdminEstablecimientoId] = useState('')
   const [grupoActivoId, setGrupoActivoId] = useState('')
   const [activeView, setActiveView] = useState<ActiveView>('inicio')
   const [isLoadingGrupos, setIsLoadingGrupos] = useState(true)
   const [gruposError, setGruposError] = useState('')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
-  const [isAdminMobileMenuOpen, setIsAdminMobileMenuOpen] = useState(false)
-  const [isAdminSidebarCollapsed, setIsAdminSidebarCollapsed] = useState(false)
+
+  useEffect(() => {
+    function handleExpiredOperatorSession() {
+      localStorage.removeItem(SESSION_STORAGE_KEY)
+      setOperatorAccessToken('')
+      setSession(null)
+      setIsGuestSession(false)
+      setActiveView('inicio')
+      setAdminAuthError('La sesión del operador expiró o dejó de estar activa. Inicie sesión nuevamente.')
+    }
+
+    window.addEventListener('cai-operator-session-expired', handleExpiredOperatorSession)
+    return () => window.removeEventListener('cai-operator-session-expired', handleExpiredOperatorSession)
+  }, [])
 
   useEffect(() => {
     let active = true
 
-    async function restoreAdminSession() {
+    async function restoreAccess() {
+      const storedOperatorToken = readStoredAccessToken()
       try {
         const supabase = getSupabaseClient()
         const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
         if (sessionError) throw sessionError
-        if (!sessionData.session) return
+        if (sessionData.session) {
+          const { data: isAuthorized, error: authorizationError } = await supabase.rpc(
+            'cai_admin_es_autorizado',
+          )
+          if (authorizationError) throw authorizationError
+          if (isAuthorized) {
+            if (active) {
+              localStorage.removeItem(SESSION_STORAGE_KEY)
+              setAdminEmail(sessionData.session.user.email ?? 'Administrador')
+            }
+            return
+          }
 
-        const { data: isAuthorized, error: authorizationError } = await supabase.rpc(
-          'cai_admin_es_autorizado',
-        )
-        if (authorizationError) throw authorizationError
-        if (!isAuthorized) {
           const { error: signOutError } = await supabase.auth.signOut()
           if (signOutError) throw signOutError
-          return
         }
 
-        if (active) setAdminEmail(sessionData.session.user.email ?? 'Administrador')
+        if (!storedOperatorToken) return
+        const restoredSession = await restoreOperatorSession(storedOperatorToken)
+        if (active) {
+          setOperatorAccessToken(storedOperatorToken)
+          setSession({ ...restoredSession, accessToken: storedOperatorToken })
+        }
       } catch (error) {
         if (active) {
+          if (error instanceof OperatorAccessError && (error.status === 401 || error.status === 403)) {
+            localStorage.removeItem(SESSION_STORAGE_KEY)
+          }
           setAdminAuthError(
-            `No se pudo validar el acceso administrativo: ${
+            `No se pudo validar la sesión: ${
               error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
             }`,
           )
         }
       } finally {
-        if (active) setIsCheckingAdminSession(false)
+        if (active) setIsCheckingAccess(false)
       }
     }
 
-    void restoreAdminSession()
+    void restoreAccess()
     return () => {
       active = false
     }
@@ -441,14 +397,22 @@ export function App() {
       setIsLoadingGrupos(true)
       setGruposError('')
       try {
-        const { data, error } = await getSupabaseClient()
-          .from('cai_grupos')
-          .select('id, nombre, orden')
-          .order('orden')
-        if (error) throw error
+        const supabase = getSupabaseClient()
+        const [groupsResult, establishmentsResult] = await Promise.all([
+          supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
+          supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
+        ])
+        if (groupsResult.error) throw groupsResult.error
+        if (establishmentsResult.error) throw establishmentsResult.error
         if (active) {
-          const loadedGroups = data ?? []
+          const loadedGroups = groupsResult.data ?? []
           setGrupos(loadedGroups)
+          setEstablecimientos(establishmentsResult.data ?? [])
+          setAdminEstablecimientoId((currentId) =>
+            establishmentsResult.data?.some((item) => item.id === currentId)
+              ? currentId
+              : (establishmentsResult.data?.[0]?.id ?? ''),
+          )
           setGrupoActivoId((currentId) =>
             loadedGroups.some((grupo) => grupo.id === currentId)
               ? currentId
@@ -475,13 +439,40 @@ export function App() {
   }, [])
 
   function handleIdentified(nextSession: CaiSession) {
+    if (!nextSession.accessToken) {
+      setAdminAuthError('El servidor no entregó una sesión válida para el operador.')
+      return
+    }
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession))
+    setOperatorAccessToken(nextSession.accessToken)
     setIsGuestSession(false)
+    setAdminEmail('')
+    setActiveView('inicio')
+    setAdminAuthError('')
     setSession(nextSession)
   }
 
-  function handleGuestAccess() {
+  async function handleGuestAccess() {
+    try {
+      const auth = getSupabaseClient().auth
+      const { data, error: sessionError } = await auth.getSession()
+      if (sessionError) throw sessionError
+      if (data.session) {
+        const { error: signOutError } = await auth.signOut()
+        if (signOutError) throw signOutError
+      }
+    } catch (error) {
+      setAdminAuthError(
+        `No se pudo limpiar la sesión anterior antes de ingresar como invitado: ${
+          error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
+        }`,
+      )
+      return
+    }
+
     localStorage.removeItem(SESSION_STORAGE_KEY)
+    setOperatorAccessToken('')
+    setAdminEmail('')
     setIsGuestSession(true)
     setSession({
       operadorId: 'guest',
@@ -496,144 +487,71 @@ export function App() {
 
   function handleAdminIdentified(adminSession: CaiAdminSession) {
     localStorage.removeItem(SESSION_STORAGE_KEY)
+    setOperatorAccessToken('')
     setIsGuestSession(false)
     setSession(null)
     setAdminAuthError('')
+    setActiveView('inicio')
     setAdminEmail(adminSession.email)
   }
 
-  async function handleAdminLogout() {
+  async function handleLogout() {
     try {
-      const { error } = await getSupabaseClient().auth.signOut()
-      if (error) throw error
-      setAdminEmail('')
-      setIsAdminMobileMenuOpen(false)
+      if (adminEmail) {
+        const { error } = await getSupabaseClient().auth.signOut()
+        if (error) throw error
+      }
     } catch (error) {
       setAdminAuthError(
-        `No se pudo cerrar la sesión administrativa: ${
+        `No se pudo cerrar la sesión: ${
           error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
         }`,
       )
+      return
     }
-  }
 
-  function handleLogout() {
-    localStorage.removeItem('sicofs_operador')
+    if (operatorAccessToken) {
+      try {
+        await revokeOperatorSession(operatorAccessToken)
+      } catch (error) {
+        setAdminAuthError(
+          `La sesión se cerró en este dispositivo, pero no se pudo invalidar en el servidor: ${
+            error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
+          }`,
+        )
+      }
+    }
+
+    localStorage.removeItem(SESSION_STORAGE_KEY)
+    setAdminEmail('')
+    setOperatorAccessToken('')
     setIsGuestSession(false)
     setSession(null)
     setIsMobileMenuOpen(false)
+    setActiveView('inicio')
   }
 
   function handleGroupSelect(groupId: string) {
     setGrupoActivoId(groupId)
   }
 
-  function handleOpenRegistration() {
-    setActiveView('registro')
+  function handleSelectView(view: ActiveView) {
+    const role: AppRole = adminEmail ? 'administrador' : isGuestSession ? 'invitado' : 'operador'
+    if (role !== 'administrador' && (view === 'matriz' || view === 'aprobaciones')) return
+    if (role === 'invitado' && view === 'registro') return
+    setActiveView(view)
     setIsMobileMenuOpen(false)
   }
 
-  function handleHome() {
-    setActiveView('inicio')
-    setIsMobileMenuOpen(false)
-  }
-
-  function handleOpenReports() {
-    setActiveView('reportes')
-    setIsMobileMenuOpen(false)
-  }
-
-  if (isCheckingAdminSession) {
+  if (isCheckingAccess) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
+      <main className="flex min-h-screen items-center justify-center bg-[#f8fafc] px-4">
         <p className="text-sm text-slate-600">Validando acceso…</p>
       </main>
     )
   }
 
-  if (adminEmail) {
-    return (
-      <div className="min-h-screen bg-slate-100">
-        <div className="hidden md:block">
-          <AdminSidebar
-            activeView={adminView}
-            adminEmail={adminEmail}
-            onSelectView={setAdminView}
-            onSignOut={() => void handleAdminLogout()}
-            isCollapsed={isAdminSidebarCollapsed}
-            onToggleCollapsed={() => setIsAdminSidebarCollapsed((collapsed) => !collapsed)}
-          />
-        </div>
-        <div className={`transition-all duration-300 ${isAdminSidebarCollapsed ? 'md:pl-16' : 'md:pl-64'}`}>
-          <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">Administración SICOFS · CAI</p>
-              <p className="truncate text-xs text-slate-500">{adminEmail}</p>
-            </div>
-            <button
-              type="button"
-              aria-expanded={isAdminMobileMenuOpen}
-              aria-controls="admin-mobile-navigation"
-              onClick={() => setIsAdminMobileMenuOpen((open) => !open)}
-              className="shrink-0 rounded-lg bg-[#0d4859] px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cai-600 focus:ring-offset-2"
-            >
-              {isAdminMobileMenuOpen ? (
-                <span className="inline-flex items-center gap-2"><X size={16} /> Cerrar</span>
-              ) : (
-                <span className="inline-flex items-center gap-2"><Menu size={16} /> Menú</span>
-              )}
-            </button>
-          </header>
-          {isAdminMobileMenuOpen && (
-            <div className="fixed inset-0 z-40 bg-slate-950/40 md:hidden">
-              <aside id="admin-mobile-navigation" className="flex h-full w-[min(20rem,88vw)] flex-col">
-                <AdminSidebar
-                  activeView={adminView}
-                  adminEmail={adminEmail}
-                  onSelectView={setAdminView}
-                  onSignOut={() => void handleAdminLogout()}
-                  isMobile
-                  onCloseMobile={() => setIsAdminMobileMenuOpen(false)}
-                />
-              </aside>
-              <button
-                type="button"
-                aria-label="Cerrar menú administrativo"
-                className="absolute inset-0 -z-10 cursor-default"
-                onClick={() => setIsAdminMobileMenuOpen(false)}
-              />
-            </div>
-          )}
-          {adminView === 'aprobaciones' ? (
-            <CaiAprobaciones
-              adminEmail={adminEmail}
-              error={adminAuthError}
-              onSignOut={() => void handleAdminLogout()}
-            />
-          ) : (
-            <main className="min-h-screen px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-              {adminAuthError && (
-                <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                  {adminAuthError}
-                </div>
-              )}
-              <Suspense
-                fallback={
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-                    Cargando matriz mensual…
-                  </div>
-                }
-              >
-                <CaiMatrizRevision gestion={2026} />
-              </Suspense>
-            </main>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  if (!session) {
+  if (!adminEmail && !session) {
     return (
       <>
         {adminAuthError && (
@@ -655,16 +573,35 @@ export function App() {
 
   const navigationProps: SidebarProps = {
     activeView,
-    isGuest: isGuestSession,
-    onHome: handleHome,
-    onOpenRegistration: handleOpenRegistration,
-    onOpenReports: handleOpenReports,
+    role: adminEmail ? 'administrador' : isGuestSession ? 'invitado' : 'operador',
+    adminEmail,
+    onSelectView: handleSelectView,
     onLogout: handleLogout,
     session,
   }
+  const role = navigationProps.role
+  const viewTitles: Record<ActiveView, string> = {
+    inicio: 'SISTEMA SICOFS · Gestión 2026',
+    registro: 'Compromisos de Gestión CAI 2026',
+    reportes: 'Reportes de Cobertura',
+    matriz: 'Matriz Mensual',
+    aprobaciones: 'Aprobación de Operadores',
+  }
+  const viewDescriptions: Record<ActiveView, string> = {
+    inicio: 'Comité de Análisis de Información · Gobierno Autónomo Municipal de Montero',
+    registro: 'Registre la configuración anual y el avance mensual de los indicadores autorizados.',
+    reportes: 'Analice la cobertura y el avance de los indicadores por establecimiento.',
+    matriz: 'Revise la información mensual consolidada de los establecimientos.',
+    aprobaciones: 'Gestione las solicitudes de acceso de operadores.',
+  }
+  const activeEstablishment = adminEmail
+    ? establecimientos.find((establishment) => establishment.id === adminEstablecimientoId)
+    : session
+      ? { id: session.establecimientoId, nombre: session.establecimientoNombre }
+      : undefined
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-[#f8fafc]">
       <div className="hidden md:block">
         <Sidebar
           {...navigationProps}
@@ -677,15 +614,19 @@ export function App() {
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 md:hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">Compromisos de Gestión CAI</p>
-              <p className="truncate text-xs text-slate-500">{session.establecimientoNombre}</p>
+              <p className="truncate text-sm font-bold text-slate-900">
+                {role === 'administrador' ? 'Administración CAI' : 'Compromisos de Gestión CAI'}
+              </p>
+              <p className="truncate text-xs text-slate-500">
+                {role === 'administrador' ? adminEmail : session?.establecimientoNombre}
+              </p>
             </div>
             <button
               type="button"
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation-menu"
               onClick={() => setIsMobileMenuOpen((open) => !open)}
-              className="shrink-0 rounded-lg bg-[#0d4859] px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cai-600 focus:ring-offset-2"
+              className="shrink-0 rounded-lg bg-[#b91c1c] px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#b91c1c] focus:ring-offset-2"
             >
               {isMobileMenuOpen ? (
                 <span className="inline-flex items-center gap-2"><X size={16} /> Cerrar</span>
@@ -700,7 +641,7 @@ export function App() {
           <div className="fixed inset-0 z-40 bg-slate-950/40 md:hidden">
             <aside
               id="mobile-navigation-menu"
-              className="flex h-full w-[min(20rem,88vw)] flex-col bg-[#0d4859] text-white shadow-2xl"
+              className="flex h-full w-[min(20rem,88vw)] flex-col bg-white shadow-2xl"
             >
               <Sidebar {...navigationProps} isMobile onCloseMobile={() => setIsMobileMenuOpen(false)} />
             </aside>
@@ -714,7 +655,7 @@ export function App() {
         )}
 
         <main className="w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10">
-          <InstitutionalBanner />
+          <InstitutionalBanner role={role} adminEmail={adminEmail} session={session} />
           <header className="mb-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-cai-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cai-700">
@@ -725,18 +666,10 @@ export function App() {
               </span>
             </div>
             <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              {activeView === 'inicio'
-                ? 'SISTEMA SICOFS · Gestión 2026'
-                : activeView === 'reportes'
-                  ? 'Reportes de Cobertura'
-                  : 'Compromisos de Gestión CAI 2026'}
+              {viewTitles[activeView]}
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              {activeView === 'inicio'
-                ? 'Comité de Análisis de Información · Gobierno Autónomo Municipal de Montero'
-                : activeView === 'reportes'
-                  ? 'Analice la cobertura y el avance de los indicadores por establecimiento.'
-                  : 'Registre la configuración anual y el avance mensual de los indicadores de su establecimiento.'}
+              {viewDescriptions[activeView]}
             </p>
           </header>
 
@@ -750,41 +683,79 @@ export function App() {
           )}
 
           {activeView === 'inicio' ? (
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-              <div className="border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cai-700">
-                  Comité de Análisis de Información (CAI)
-                </p>
-                <h2 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">
-                  Compromisos de Gestión CAI 2026
-                </h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                  Bienvenido al sistema de seguimiento de compromisos e indicadores de salud.
-                  Seleccione una opción para registrar avances o revisar los reportes de cobertura
-                  de {session.establecimientoNombre}.
+            <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+              <div
+                className="relative isolate flex min-h-[220px] flex-col justify-center overflow-hidden bg-cover bg-center px-6 py-7 text-white sm:px-9 sm:py-9"
+                style={{ backgroundImage: `url(${photoMontero})` }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[linear-gradient(105deg,rgba(185,28,28,0.96)_0%,rgba(185,28,28,0.9)_48%,rgba(30,41,59,0.56)_100%)]"
+                />
+                <div aria-hidden="true" className="absolute -right-10 -top-20 h-56 w-56 rounded-full border-[24px] border-white/10" />
+                <div className="relative z-10 max-w-2xl">
+                  <span className="inline-flex rounded-full border border-white/40 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+                    Gestión 2026
+                  </span>
+                  <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-white/85 sm:text-sm">
+                    Gobierno Autónomo Municipal de Montero
+                  </p>
+                  <h2 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">CAI 2026</h2>
+                  <p className="mt-1 text-sm font-bold uppercase tracking-wide sm:text-base">
+                    Comité de Análisis de Información
+                  </p>
+                  <p className="mt-3 max-w-xl text-sm text-white/90 sm:text-base">
+                    Gestión Municipal más eficiente, con información confiable.
+                  </p>
+                </div>
+              </div>
+              <div className="border-b border-slate-100 px-5 py-4 sm:px-7">
+                <p className="text-sm leading-6 text-slate-600">
+                  {role === 'administrador'
+                    ? 'Acceso administrativo a los módulos de gestión, revisión y consulta del sistema CAI.'
+                    : role === 'invitado'
+                      ? 'Bienvenido al modo de consulta del sistema CAI.'
+                      : (
+                        <>
+                          Bienvenido al sistema de seguimiento de compromisos e indicadores de salud para{' '}
+                          <span className="font-semibold text-slate-800">{session?.establecimientoNombre}</span>.
+                        </>
+                      )}
                 </p>
               </div>
               <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-7">
+                {role !== 'invitado' && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectView('registro')}
+                    className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-cai-600 focus:ring-offset-2"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-cai-700">
+                      <ClipboardList size={22} aria-hidden="true" />
+                    </span>
+                    <span className="mt-4 block font-semibold text-slate-900">Registro de datos</span>
+                    <span className="mt-1 block text-sm text-slate-600">
+                      Configuración anual y avance mensual de los indicadores.
+                    </span>
+                    <span className="mt-4 block text-sm font-semibold text-cai-700 group-hover:text-cai-900">
+                      Abrir registro <span aria-hidden="true">→</span>
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={handleOpenRegistration}
-                  className="rounded-xl border border-cai-100 bg-cai-50 p-5 text-left transition hover:border-cai-600 focus:outline-none focus:ring-2 focus:ring-cai-600"
+                  onClick={() => handleSelectView('reportes')}
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-cai-600 focus:ring-offset-2"
                 >
-                  <ClipboardList size={24} className="text-cai-700" aria-hidden="true" />
-                  <span className="mt-3 block font-semibold text-cai-900">Registro de datos</span>
-                  <span className="mt-1 block text-sm text-slate-600">
-                    Registre la configuración anual y el avance mensual de los indicadores.
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <BarChart3 size={22} aria-hidden="true" />
                   </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenReports}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-left transition hover:border-cai-600 focus:outline-none focus:ring-2 focus:ring-cai-600"
-                >
-                  <BarChart3 size={24} className="text-cai-700" aria-hidden="true" />
                   <span className="mt-3 block font-semibold text-slate-900">Reportes de cobertura</span>
                   <span className="mt-1 block text-sm text-slate-600">
-                    Consulte el avance y la cobertura de los compromisos de gestión.
+                    Seguimiento y evaluación de los indicadores de salud.
+                  </span>
+                  <span className="mt-4 block text-sm font-semibold text-cai-700 group-hover:text-cai-900">
+                    Abrir reportes <span aria-hidden="true">→</span>
                   </span>
                 </button>
               </div>
@@ -797,17 +768,55 @@ export function App() {
                 </div>
               }
             >
-              <CaiReportes gestion={2026} />
+              <CaiReportes
+                gestion={2026}
+                operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
+                lockedEstablishmentId={role === 'operador' ? session?.establecimientoId : undefined}
+              />
             </Suspense>
-          ) : (
+          ) : activeView === 'matriz' && role === 'administrador' ? (
+            <Suspense
+              fallback={
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+                  Cargando matriz mensual…
+                </div>
+              }
+            >
+              <CaiMatrizRevision gestion={2026} />
+            </Suspense>
+          ) : activeView === 'aprobaciones' && role === 'administrador' ? (
+            <CaiAprobaciones
+              adminEmail={adminEmail}
+              error={adminAuthError}
+              onSignOut={() => void handleLogout()}
+            />
+          ) : activeView === 'registro' && role !== 'invitado' ? (
             <div className="mx-auto w-full max-w-5xl">
+              {role === 'administrador' && (
+                <label className="mb-4 block text-sm font-semibold text-slate-700">
+                  Establecimiento para registrar
+                  <select
+                    className="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm focus:border-cai-600 focus:outline-none focus:ring-2 focus:ring-cai-600 sm:max-w-md"
+                    value={adminEstablecimientoId}
+                    onChange={(event) => setAdminEstablecimientoId(event.target.value)}
+                    disabled={establecimientos.length === 0}
+                  >
+                    {establecimientos.map((establishment) => (
+                      <option key={establishment.id} value={establishment.id}>
+                        {establishment.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
                 <div className="p-5 sm:p-7">
-                  {grupoActivoId ? (
+                  {grupoActivoId && activeEstablishment ? (
                     <CaiRegistroForm
-                      key={`${session.establecimientoId}-${grupoActivoId}`}
-                      establecimientoId={session.establecimientoId}
-                      establecimientoNombre={session.establecimientoNombre}
+                      key={`${activeEstablishment.id}-${grupoActivoId}`}
+                      establecimientoId={activeEstablishment.id}
+                      establecimientoNombre={activeEstablishment.nombre}
+                      operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
                       grupoId={grupoActivoId}
                       grupos={grupos}
                       onGrupoChange={handleGroupSelect}
@@ -815,19 +824,31 @@ export function App() {
                     />
                   ) : (
                     <p className="text-sm text-slate-500">
-                      {isLoadingGrupos
-                        ? 'Cargando el catálogo de grupos de indicadores…'
-                        : 'No hay grupos disponibles para mostrar.'}
+                      {isLoadingGrupos || (role === 'administrador' && establecimientos.length === 0)
+                        ? 'Cargando los catálogos de registro…'
+                        : 'No hay establecimientos o grupos disponibles para mostrar.'}
                     </p>
                   )}
                 </div>
               </section>
             </div>
+          ) : (
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              No tiene permisos para acceder a este módulo.
+            </div>
           )}
 
-          <footer className="py-6 text-center text-xs text-slate-400">
-            Secretaría Municipal de Salud · Sistema SICOFS - Soluciones Informáticas LBC · 📱 62108877
+          {activeView !== 'aprobaciones' && (
+          <footer className="mt-8 border-t border-slate-200 py-6 text-center">
+            <p className="text-sm font-semibold text-slate-700">Gobierno Autónomo Municipal de Montero</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Montero · Santa Cruz · Bolivia · Secretaría Municipal de Salud
+            </p>
+            <p className="mt-2 text-[11px] text-slate-400">
+              © 2026 Soluciones Informáticas LBC. Todos los derechos reservados. · Contacto: 62108877
+            </p>
           </footer>
+          )}
         </main>
       </div>
     </div>

@@ -15,9 +15,11 @@ import logoGam from '../assets/logo gam.png'
 import logoSus from '../assets/logo_SUS.png'
 import photoMontero from '../assets/Montero.jpeg'
 import { getSupabaseClient } from '../lib/supabaseClient'
+import { loginOperator } from '../lib/operatorAccess'
 import type { Database } from '../lib/database.types'
 
 export type CaiSession = {
+  accessToken?: string
   operadorId: string
   usuario: string
   responsable: string
@@ -38,10 +40,10 @@ type Establecimiento = Pick<
 type CaiIdentificacionFormProps = {
   onIdentified: (session: CaiSession) => void
   onAdminIdentified: (session: CaiAdminSession) => void
-  onGuestAccess: () => void
+  onGuestAccess: () => void | Promise<void>
 }
 
-type AuthMode = 'login' | 'register' | 'admin'
+type AuthMode = 'login' | 'register'
 
 const inputClassName =
   'mt-2 block w-full rounded-xl border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-cai-600 focus:ring-cai-600 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 lg:py-2.5'
@@ -148,56 +150,47 @@ export function CaiIdentificacionForm({
     setIsSubmitting(true)
     try {
       const supabase = getSupabaseClient()
-      if (mode === 'admin') {
-        const { data, error: loginError } = await supabase.auth.signInWithPassword({
-          email: normalizedUsuario,
-          password: contrasena,
-        })
-        if (loginError) throw loginError
-        const { data: isAuthorized, error: authorizationError } = await supabase.rpc(
-          'cai_admin_es_autorizado',
-        )
-        if (authorizationError) {
-          const { error: signOutError } = await supabase.auth.signOut()
-          if (signOutError) throw signOutError
-          throw authorizationError
-        }
-        if (!isAuthorized) {
-          const { error: signOutError } = await supabase.auth.signOut()
-          if (signOutError) throw signOutError
-          setError('Esta cuenta no está autorizada como Administrador.')
-          return
-        }
-        onAdminIdentified({ email: data.user.email ?? normalizedUsuario })
-        return
-      }
-
       if (mode === 'login') {
-        const { data, error: loginError } = await supabase.rpc('cai_operador_login', {
-          p_usuario: normalizedUsuario,
-          p_contrasena: contrasena,
-        })
-        if (loginError) throw loginError
-        const operator = data?.[0]
-        if (!operator) {
-          setError('Usuario o contraseña incorrectos.')
-          return
+        if (normalizedUsuario.includes('@')) {
+          const { data, error: loginError } = await supabase.auth.signInWithPassword({
+            email: normalizedUsuario,
+            password: contrasena,
+          })
+          if (!loginError) {
+            const { data: isAuthorized, error: authorizationError } = await supabase.rpc(
+              'cai_admin_es_autorizado',
+            )
+            if (authorizationError) {
+              const { error: signOutError } = await supabase.auth.signOut()
+              if (signOutError) throw signOutError
+              throw authorizationError
+            }
+            if (isAuthorized) {
+              onAdminIdentified({ email: data.user.email ?? normalizedUsuario })
+              return
+            }
+
+            const { error: signOutError } = await supabase.auth.signOut()
+            if (signOutError) throw signOutError
+          }
+
+          const authCode = errorCode(loginError)
+          if (authCode !== 'invalid_credentials' && authCode !== 'user_not_found' && authCode !== 'email_address_invalid') {
+            throw loginError
+          }
         }
-        if (operator.estado !== 'activo') {
-          setError(
-            operator.estado === 'pendiente'
-              ? 'Su cuenta aún se encuentra pendiente de aprobación por el Administrador de la Secretaría de Salud.'
-              : 'Esta cuenta no está activa. Comuníquese con el Administrador de la Secretaría de Salud.',
-          )
-          return
+
+        const { data: currentAuthSession, error: currentAuthError } = await supabase.auth.getSession()
+        if (currentAuthError) throw currentAuthError
+        if (currentAuthSession.session) {
+          const { error: signOutError } = await supabase.auth.signOut()
+          if (signOutError) throw signOutError
         }
+
+        const operatorLogin = await loginOperator(normalizedUsuario, contrasena)
         onIdentified({
-          operadorId: operator.id,
-          usuario: operator.usuario,
-          responsable: operator.nombre_completo,
-          telefono: operator.telefono ?? '',
-          establecimientoId: operator.establecimiento_id,
-          establecimientoNombre: operator.establecimiento_nombre,
+          ...operatorLogin.session,
+          accessToken: operatorLogin.accessToken,
         })
         return
       }
@@ -313,7 +306,7 @@ export function CaiIdentificacionForm({
       </section>
 
       <section
-        aria-label={mode === 'login' ? 'Inicio de sesión' : mode === 'admin' ? 'Acceso administrador' : 'Registro de operador'}
+        aria-label={mode === 'login' ? 'Inicio de sesión' : 'Registro de operador'}
         className="relative isolate flex min-w-0 flex-col items-center justify-center overflow-hidden bg-[#f8fafc] px-4 py-8 sm:px-8 lg:min-h-[calc(100vh-72px)] lg:px-6 lg:py-6"
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
@@ -347,21 +340,17 @@ export function CaiIdentificacionForm({
         >
           <div className="text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#c81e2b] text-white shadow-[0_10px_24px_-10px_rgba(200,30,43,.75)]">
-              {mode === 'admin' ? <ShieldCheck className="h-7 w-7" /> : mode === 'register' ? <UserRound className="h-7 w-7" /> : <LockKeyhole className="h-7 w-7" />}
+              {mode === 'register' ? <UserRound className="h-7 w-7" /> : <LockKeyhole className="h-7 w-7" />}
             </div>
             <h2 className="mt-3 text-xl font-extrabold text-[#17324d] sm:text-2xl">
               {mode === 'login'
                 ? 'Iniciar sesión'
-                : mode === 'admin'
-                  ? 'Acceso administrador'
-                  : 'Crear cuenta de operador'}
+                : 'Crear cuenta de operador'}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               {mode === 'login'
                 ? 'Acceda al sistema CAI'
-                : mode === 'admin'
-                  ? 'Ingrese con su cuenta institucional'
-                  : 'Registre sus datos para ingresar al sistema'}
+                : 'Registre sus datos para ingresar al sistema'}
             </p>
           </div>
 
@@ -407,14 +396,14 @@ export function CaiIdentificacionForm({
           )}
 
           <label className="block text-sm font-semibold text-[#17324d]">
-            {mode === 'admin' ? 'Correo de administrador' : 'Usuario'}
+            {mode === 'login' ? 'Usuario o correo electrónico' : 'Usuario'}
             <div className="relative mt-2">
               <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#64748b]" aria-hidden="true" />
               <input
                 className="block w-full rounded-xl border border-slate-200 bg-white py-3 pl-12 pr-4 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#c81e2b] focus:ring-2 focus:ring-[#c81e2b]/15"
-                type={mode === 'admin' ? 'email' : 'text'}
-                autoComplete={mode === 'admin' ? 'email' : 'username'}
-                placeholder={mode === 'admin' ? 'Ingrese su correo institucional' : 'Ingrese su usuario'}
+                type="text"
+                autoComplete="username"
+                placeholder={mode === 'login' ? 'Ingrese su usuario o correo electrónico' : 'Ingrese su usuario'}
                 value={usuario}
                 onChange={(event) => setUsuario(event.target.value)}
                 required
@@ -459,8 +448,8 @@ export function CaiIdentificacionForm({
               </>
             ) : (
               <>
-                {mode === 'admin' ? <ShieldCheck className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
-                {mode === 'register' ? 'Registrarse' : mode === 'admin' ? 'Ingresar como administrador' : 'Iniciar sesión'}
+                {mode === 'register' ? <UserRound className="h-5 w-5" /> : <LogIn className="h-5 w-5" />}
+                {mode === 'register' ? 'Registrarse' : 'Iniciar sesión'}
               </>
             )}
           </button>
@@ -472,13 +461,10 @@ export function CaiIdentificacionForm({
                 <button type="button" onClick={() => switchMode('register')} className="font-bold text-[#15803d] underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-[#15803d]">Registrarse</button>
               </p>
               <p>
-                <button type="button" onClick={onGuestAccess} className="inline-flex items-center gap-2 font-bold text-[#15803d] underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-[#15803d]">
+                <button type="button" onClick={() => void onGuestAccess()} className="inline-flex items-center gap-2 font-bold text-[#15803d] underline-offset-2 hover:underline focus:outline-none focus:ring-2 focus:ring-[#15803d]">
                   <UsersRound className="h-4 w-4" />Ingresar como Invitado
                 </button>
               </p>
-              <button type="button" onClick={() => switchMode('admin')} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#16856c]/25 bg-[#eff8f5] px-4 py-3 font-bold text-[#116b57] transition hover:border-[#16856c]/50 hover:bg-[#d9eee7] focus:outline-none focus:ring-2 focus:ring-[#16856c]">
-                <ShieldCheck className="h-5 w-5" />Acceso administrador
-              </button>
             </div>
           ) : (
             <p className="text-center text-sm text-slate-600">
@@ -500,6 +486,9 @@ export function CaiIdentificacionForm({
           <div>
             <p className="text-xs font-bold sm:text-sm">Gobierno Autónomo Municipal de Montero</p>
             <p className="mt-0.5 text-[11px] text-white/75 sm:text-xs">Montero · Santa Cruz · Bolivia</p>
+            <p className="mt-1 text-[11px] font-medium italic text-white/90 sm:text-xs">
+              Juntos por una mejor ciudad.
+            </p>
           </div>
         </div>
         <p className="hidden text-right text-sm font-semibold italic text-white/90 md:block">© 2026 Soluciones Informáticas LBC. Todos los derechos reservados. | Contacto: 62108877.</p>

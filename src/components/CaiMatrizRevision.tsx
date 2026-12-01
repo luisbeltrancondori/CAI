@@ -262,12 +262,12 @@ export function CaiMatrizRevision({ gestion }: CaiMatrizRevisionProps) {
 
   return (
     <div className="mx-auto max-w-[1800px]">
-      <header className="mb-6 rounded-2xl bg-[#0d4859] px-5 py-5 text-white shadow-lg sm:px-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-200">
+      <header className="mb-6 rounded-2xl border border-slate-200 border-t-4 border-t-[#b91c1c] bg-white px-5 py-5 shadow-sm sm:px-7">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#b91c1c]">
           Revisión global de datos
         </p>
-        <h1 className="mt-1 text-2xl font-bold">Matriz mensual por establecimiento</h1>
-        <p className="mt-2 text-sm text-teal-50">
+        <h1 className="mt-1 text-2xl font-bold text-slate-900">Matriz mensual por establecimiento</h1>
+        <p className="mt-2 text-sm text-slate-500">
           Registros, población programada y metas institucionales · Gestión {gestion}
         </p>
       </header>
@@ -428,15 +428,15 @@ export function CaiMatrizRevision({ gestion }: CaiMatrizRevisionProps) {
             aria-labelledby="matrix-registration-title"
             className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl"
           >
-            <header className="flex shrink-0 items-start justify-between gap-4 bg-[#0d4859] px-5 py-4 text-white sm:px-7">
+            <header className="flex shrink-0 items-start justify-between gap-4 bg-slate-900 px-5 py-4 text-white sm:px-7">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-200">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-200">
                   Edición de registro mensual
                 </p>
                 <h2 id="matrix-registration-title" className="mt-1 text-lg font-bold sm:text-xl">
                   {selectedCell.establecimiento.nombre}
                 </h2>
-                <p className="mt-1 text-sm text-teal-50">
+                <p className="mt-1 text-sm text-slate-300">
                   {MESES[selectedCell.mes - 1]} · Gestión {gestion}
                 </p>
               </div>

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, RefreshCw, X } from 'lucide-react'
+import logoGam from '../assets/logo gam.png'
+import logoSus from '../assets/logo_SUS.png'
 import { getSupabaseClient } from '../lib/supabaseClient'
 import type { Database } from '../lib/database.types'
 
@@ -74,22 +76,28 @@ export function CaiAprobaciones({ adminEmail, error: authError = '', onSignOut }
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#f8fafc] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#0d4859] px-5 py-5 text-white shadow-lg sm:px-7">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-200">
-              Administración de acceso
-            </p>
-            <h1 className="mt-1 text-2xl font-bold">Solicitudes de operadores</h1>
-            <p className="mt-2 text-sm text-teal-50">{adminEmail}</p>
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 border-t-4 border-t-[#b91c1c] bg-white px-5 py-5 shadow-sm sm:px-7">
+          <div className="flex min-w-0 items-center gap-4">
+            <img src={logoGam} alt="" className="h-12 w-12 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#b91c1c]">
+                Administración de acceso
+              </p>
+              <h1 className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">Solicitudes de operadores</h1>
+              <p className="mt-1 truncate text-sm text-slate-500">{adminEmail}</p>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+            <div className="flex items-center rounded-xl bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">
+              <img src={logoSus} alt="Sistema Único de Salud" className="h-8 w-auto object-contain" />
+            </div>
             <button
               type="button"
               onClick={() => void loadSolicitudes()}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
             >
               <RefreshCw size={16} aria-hidden="true" />
               Actualizar
@@ -97,7 +105,7 @@ export function CaiAprobaciones({ adminEmail, error: authError = '', onSignOut }
             <button
               type="button"
               onClick={onSignOut}
-              className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0d4859] hover:bg-slate-100"
+              className="rounded-xl bg-[#b91c1c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#991b1b] focus:outline-none focus:ring-2 focus:ring-[#b91c1c] focus:ring-offset-2"
             >
               Cerrar sesión
             </button>
@@ -192,6 +200,16 @@ export function CaiAprobaciones({ adminEmail, error: authError = '', onSignOut }
             </div>
           )}
         </section>
+        <footer className="mt-8 border-t border-slate-200 py-6 text-center">
+          <p className="text-sm font-semibold text-slate-700">Gobierno Autónomo Municipal de Montero</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Montero · Santa Cruz · Bolivia · Secretaría Municipal de Salud
+          </p>
+          <p className="mt-2 text-xs font-medium italic text-slate-600">Juntos por una mejor ciudad.</p>
+          <p className="mt-2 text-[11px] text-slate-400">
+            © 2026 Soluciones Informáticas LBC. Todos los derechos reservados. · Contacto: 62108877
+          </p>
+        </footer>
       </div>
     </main>
   )

@@ -157,6 +157,48 @@ export interface Database {
         }
         Relationships: []
       }
+      cai_operador_sesiones: {
+        Row: {
+          token_hash: string
+          operador_id: string
+          created_at: string
+          expires_at: string
+          revoked_at: string | null
+        }
+        Insert: {
+          token_hash: string
+          operador_id: string
+          created_at?: string
+          expires_at: string
+          revoked_at?: string | null
+        }
+        Update: {
+          token_hash?: string
+          operador_id?: string
+          created_at?: string
+          expires_at?: string
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
+      cai_operador_login_intentos: {
+        Row: {
+          scope_hash: string
+          attempts: number
+          window_started_at: string
+        }
+        Insert: {
+          scope_hash: string
+          attempts?: number
+          window_started_at?: string
+        }
+        Update: {
+          scope_hash?: string
+          attempts?: number
+          window_started_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -174,6 +216,13 @@ export interface Database {
           usuario: string
           estado: string
         }[]
+      }
+      cai_operador_login_throttle: {
+        Args: {
+          p_scope_hash: string
+          p_reset?: boolean
+        }
+        Returns: boolean
       }
       cai_operador_registrar: {
         Args: {

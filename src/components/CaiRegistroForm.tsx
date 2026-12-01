@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { getSupabaseClient } from '../lib/supabaseClient'
+import {
+  getOperatorDropoutRecords,
+  getOperatorRegistrationConfig,
+  getOperatorRegistrationRecord,
+  saveOperatorRegistration,
+} from '../lib/operatorAccess'
 import type { Database } from '../lib/database.types'
 import {
   calculateDropoutRate,
@@ -17,6 +23,7 @@ type Grupo = Database['public']['Tables']['cai_grupos']['Row']
 type CaiRegistroFormProps = {
   establecimientoId: string
   establecimientoNombre: string
+  operatorAccessToken?: string
   grupoId: string
   grupos: Grupo[]
   onGrupoChange: (grupoId: string) => void
@@ -58,6 +65,7 @@ function errorMessage(error: unknown): string {
 export function CaiRegistroForm({
   establecimientoId,
   establecimientoNombre,
+  operatorAccessToken,
   grupoId,
   grupos,
   onGrupoChange,
@@ -173,13 +181,15 @@ export function CaiRegistroForm({
     async function loadConfig() {
       setIsLoadingConfig(true)
       try {
-        const { data, error } = await getSupabaseClient()
-          .from('cai_config_establecimiento')
-          .select('compromiso_gestion, poblacion_programada')
-          .eq('establecimiento_id', establecimientoId)
-          .eq('indicador_id', indicadorId)
-          .eq('gestion', gestion)
-          .maybeSingle()
+        const { data, error } = operatorAccessToken
+          ? { ...(await getOperatorRegistrationConfig(operatorAccessToken, indicadorId, gestion)), error: null }
+          : await getSupabaseClient()
+              .from('cai_config_establecimiento')
+              .select('compromiso_gestion, poblacion_programada')
+              .eq('establecimiento_id', establecimientoId)
+              .eq('indicador_id', indicadorId)
+              .eq('gestion', gestion)
+              .maybeSingle()
         if (error) throw error
         if (active && data) {
           setCompromiso(String(data.compromiso_gestion))
@@ -198,7 +208,7 @@ export function CaiRegistroForm({
     return () => {
       active = false
     }
-  }, [establecimientoId, gestion, indicadorId, indicadores, grupos])
+  }, [establecimientoId, gestion, indicadorId, indicadores, grupos, operatorAccessToken])
 
   useEffect(() => {
     let active = true
@@ -236,13 +246,20 @@ export function CaiRegistroForm({
       async function loadSrpDoseTotals() {
         setIsLoadingDesercion(true)
         try {
-          const { data, error } = await getSupabaseClient()
-            .from('cai_registros_mensuales')
-            .select('indicador_id, valor_numerador')
-            .eq('establecimiento_id', establecimientoId)
-            .eq('gestion', gestion)
-            .lte('mes', Number(mes))
-            .in('indicador_id', [firstDoseIndicatorId, finalDoseIndicatorId])
+          const { data, error } = operatorAccessToken
+            ? { ...(await getOperatorDropoutRecords(
+                operatorAccessToken,
+                [firstDoseIndicatorId, finalDoseIndicatorId],
+                gestion,
+                Number(mes),
+              )), error: null }
+            : await getSupabaseClient()
+                .from('cai_registros_mensuales')
+                .select('indicador_id, valor_numerador')
+                .eq('establecimiento_id', establecimientoId)
+                .eq('gestion', gestion)
+                .lte('mes', Number(mes))
+                .in('indicador_id', [firstDoseIndicatorId, finalDoseIndicatorId])
           if (error) throw error
           if (active) {
             const firstDoses = (data ?? [])
@@ -275,14 +292,21 @@ export function CaiRegistroForm({
     async function loadRegistro() {
       setIsLoadingRegistro(true)
       try {
-        const { data, error } = await getSupabaseClient()
-          .from('cai_registros_mensuales')
-          .select('valor_numerador, valor_denominador')
-          .eq('establecimiento_id', establecimientoId)
-          .eq('indicador_id', indicadorId)
-          .eq('gestion', gestion)
-          .eq('mes', Number(mes))
-          .maybeSingle()
+        const { data, error } = operatorAccessToken
+          ? { ...(await getOperatorRegistrationRecord(
+              operatorAccessToken,
+              indicadorId,
+              gestion,
+              Number(mes),
+            )), error: null }
+          : await getSupabaseClient()
+              .from('cai_registros_mensuales')
+              .select('valor_numerador, valor_denominador')
+              .eq('establecimiento_id', establecimientoId)
+              .eq('indicador_id', indicadorId)
+              .eq('gestion', gestion)
+              .eq('mes', Number(mes))
+              .maybeSingle()
         if (error) throw error
         if (active && data) {
           setNumerador(String(data.valor_numerador))
@@ -301,7 +325,7 @@ export function CaiRegistroForm({
     return () => {
       active = false
     }
-  }, [establecimientoId, gestion, indicadorId, mes, indicadores])
+  }, [establecimientoId, gestion, indicadorId, mes, indicadores, operatorAccessToken])
 
   const denominatorValue = Number(denominador)
   const monthlyNumerator = Number(numerador)
@@ -375,56 +399,68 @@ export function CaiRegistroForm({
       compromisoValue < 0 ||
       poblacionValue < 0
 
-    if (hasInvalidMonthlyValues || (!isProductivity && hasInvalidAnnualValues)) {
+    if (hasInvalidMonthlyValues || (!operatorAccessToken && !isProductivity && hasInvalidAnnualValues)) {
       setNotice({ type: 'error', text: 'Complete todos los campos con valores numéricos válidos, iguales o mayores a cero.' })
       return
     }
 
     setIsSaving(true)
     try {
-      const supabase = getSupabaseClient()
-      if (!isProductivity) {
-        const { error: configError } = await supabase
-          .from('cai_config_establecimiento')
+      if (operatorAccessToken) {
+        await saveOperatorRegistration(operatorAccessToken, {
+          indicatorId: indicadorId,
+          gestion,
+          mes: Number(mes),
+          valorNumerador: numeradorValue,
+          valorDenominador: isProductivity ? monthlyDenominator : null,
+        })
+      } else {
+        const supabase = getSupabaseClient()
+        if (!isProductivity) {
+          const { error: configError } = await supabase
+            .from('cai_config_establecimiento')
+            .upsert(
+              {
+                establecimiento_id: establecimientoId,
+                indicador_id: indicadorId,
+                gestion,
+                compromiso_gestion: compromisoValue,
+                poblacion_programada: poblacionValue,
+              },
+              { onConflict: 'establecimiento_id,indicador_id,gestion' },
+            )
+
+          if (configError) throw new Error(`No se pudo guardar la configuración anual: ${configError.message}`)
+        }
+
+        const { error: registroError } = await supabase
+          .from('cai_registros_mensuales')
           .upsert(
             {
               establecimiento_id: establecimientoId,
               indicador_id: indicadorId,
               gestion,
-              compromiso_gestion: compromisoValue,
-              poblacion_programada: poblacionValue,
+              mes: Number(mes),
+              valor_numerador: numeradorValue,
+              valor_denominador: isProductivity ? monthlyDenominator : null,
             },
-            { onConflict: 'establecimiento_id,indicador_id,gestion' },
+            { onConflict: 'establecimiento_id,indicador_id,gestion,mes' },
           )
 
-        if (configError) throw new Error(`No se pudo guardar la configuración anual: ${configError.message}`)
-      }
-
-      const { error: registroError } = await supabase
-        .from('cai_registros_mensuales')
-        .upsert(
-          {
-            establecimiento_id: establecimientoId,
-            indicador_id: indicadorId,
-            gestion,
-            mes: Number(mes),
-            valor_numerador: numeradorValue,
-            valor_denominador: isProductivity ? monthlyDenominator : null,
-          },
-          { onConflict: 'establecimiento_id,indicador_id,gestion,mes' },
-        )
-
-      if (registroError) {
-        throw new Error(
-          `La configuración anual se guardó, pero no se pudo guardar el registro mensual: ${registroError.message}`,
-        )
+        if (registroError) {
+          throw new Error(
+            `La configuración anual se guardó, pero no se pudo guardar el registro mensual: ${registroError.message}`,
+          )
+        }
       }
 
       setNotice({
         type: 'success',
-        text: isProductivity
-          ? 'El registro mensual de productividad se guardó correctamente.'
-          : 'La configuración y el registro mensual se guardaron correctamente.',
+        text: operatorAccessToken
+          ? 'El registro mensual se guardó correctamente.'
+          : isProductivity
+            ? 'El registro mensual de productividad se guardó correctamente.'
+            : 'La configuración y el registro mensual se guardaron correctamente.',
       })
       onSaved?.()
     } catch (error) {
@@ -546,12 +582,17 @@ export function CaiRegistroForm({
             Configuración anual · {gestion}
           </h2>
           <p className="mt-1 text-sm text-slate-500">Los valores existentes se cargan al elegir el indicador.</p>
+          {operatorAccessToken && (
+            <p className="mt-1 text-xs text-slate-600">
+              Configuración anual informativa; no es necesaria para guardar registros mensuales.
+            </p>
+          )}
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700">
             Compromiso de Gestión (meta)
             <input
-              className={inputClassName}
+              className={`${inputClassName} ${operatorAccessToken ? 'cursor-not-allowed bg-slate-100 text-slate-600' : ''}`}
               type="number"
               min="0"
               step={isProductivity ? '1' : 'any'}
@@ -559,14 +600,15 @@ export function CaiRegistroForm({
               placeholder="Ej. 0.96"
               value={compromiso}
               onChange={(event) => setCompromiso(event.target.value)}
+              readOnly={Boolean(operatorAccessToken)}
               disabled={!indicadorId || isLoadingConfig || isRestrictedMaternalBirthIndicator}
-              required
+              required={!operatorAccessToken}
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Población programada
             <input
-              className={inputClassName}
+              className={`${inputClassName} ${operatorAccessToken ? 'cursor-not-allowed bg-slate-100 text-slate-600' : ''}`}
               type="number"
               min="0"
               step="1"
@@ -574,8 +616,9 @@ export function CaiRegistroForm({
               placeholder="Ej. 250"
               value={poblacion}
               onChange={(event) => setPoblacion(event.target.value)}
+              readOnly={Boolean(operatorAccessToken)}
               disabled={!indicadorId || isLoadingConfig || isRestrictedMaternalBirthIndicator}
-              required
+              required={!operatorAccessToken}
             />
           </label>
         </div>

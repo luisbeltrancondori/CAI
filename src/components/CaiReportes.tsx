@@ -24,6 +24,7 @@ import {
   type TooltipProps,
 } from 'recharts'
 import { getSupabaseClient } from '../lib/supabaseClient'
+import { getOperatorReportData } from '../lib/operatorAccess'
 import type { Database } from '../lib/database.types'
 import {
   calculateDropoutRate,
@@ -94,6 +95,8 @@ type EstadoSemaforo = {
 
 type CaiReportesProps = {
   gestion?: number
+  operatorAccessToken?: string
+  lockedEstablishmentId?: string
 }
 
 const MESES = [
@@ -387,7 +390,12 @@ function MetricCard({
   )
 }
 
-export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
+export function CaiReportes({
+  gestion = 2026,
+  operatorAccessToken,
+  lockedEstablishmentId,
+}: CaiReportesProps) {
+  const [isSmallScreen, setIsSmallScreen] = useState(false)
   const [establecimientos, setEstablecimientos] = useState<Establecimiento[]>([])
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [indicadores, setIndicadores] = useState<Indicador[]>([])
@@ -404,6 +412,16 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+
+    const mediaQuery = window.matchMedia('(max-width: 639px)')
+    const updateScreenSize = () => setIsSmallScreen(mediaQuery.matches)
+    updateScreenSize()
+    mediaQuery.addEventListener('change', updateScreenSize)
+    return () => mediaQuery.removeEventListener('change', updateScreenSize)
+  }, [])
+
+  useEffect(() => {
     let active = true
 
     async function loadCatalogos() {
@@ -412,7 +430,13 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
       try {
         const supabase = getSupabaseClient()
         const [establecimientosResponse, gruposResponse] = await Promise.all([
-          supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
+          lockedEstablishmentId
+            ? supabase
+                .from('cai_establecimientos')
+                .select('id, nombre')
+                .eq('id', lockedEstablishmentId)
+                .order('nombre')
+            : supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
           supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
         ])
         if (establecimientosResponse.error) throw establecimientosResponse.error
@@ -420,6 +444,7 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
         if (active) {
           setEstablecimientos(establecimientosResponse.data ?? [])
           setGrupos(gruposResponse.data ?? [])
+          setEstablecimientoId(lockedEstablishmentId ?? '')
         }
       } catch (loadError) {
         if (active) setError(`No se pudieron cargar los filtros: ${errorMessage(loadError)}`)
@@ -432,7 +457,7 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
     return () => {
       active = false
     }
-  }, [])
+  }, [lockedEstablishmentId])
 
   useEffect(() => {
     let active = true
@@ -528,7 +553,17 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
             return await query.range(from, to)
           })
 
-        const [configData, registroData] = await Promise.all([loadConfiguraciones(), loadRegistros()])
+        const operatorData = operatorAccessToken
+          ? await getOperatorReportData(
+              operatorAccessToken,
+              gestion,
+              indicadorId,
+              indicadorIds,
+            )
+          : null
+        const [configData, registroData] = operatorData
+          ? [operatorData.configurations, operatorData.records]
+          : await Promise.all([loadConfiguraciones(), loadRegistros()])
         if (active) {
           setConfiguraciones(configData)
           setRegistros(registroData)
@@ -553,6 +588,7 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
     isLoadingCatalogos,
     isLoadingIndicadores,
     mes,
+    operatorAccessToken,
   ])
 
   const selectedIndicator = indicadores.find((indicador) => indicador.id === indicadorId)
@@ -937,6 +973,16 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
     }),
     [reporte.rows, isProductivityIndicator, mes],
   )
+  const formatChartPercentage = (value: number | null) =>
+    isSmallScreen && value !== null
+      ? `${new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(value)}%`
+      : formatPercentage(value)
+  const formatChartProductivityRate = (value: number | null) =>
+    isSmallScreen && value !== null
+      ? new Intl.NumberFormat('es-BO', { maximumFractionDigits: 1 }).format(value)
+      : formatProductivityRate(value)
+  const showMobileDataLabels = chartData.length <= 6
+  const showMobileInsideLabels = chartData.length <= 3
 
   const dropoutYAxisMin = useMemo(() => {
     if (!isDropoutIndicator) return 0
@@ -1131,7 +1177,7 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
             type="button"
             onClick={exportToExcel}
             disabled={isLoadingDatos || reporte.rows.length === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-cai-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cai-900 focus:outline-none focus:ring-2 focus:ring-cai-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#b91c1c] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#991b1b] focus:outline-none focus:ring-2 focus:ring-[#b91c1c] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             <Download size={17} aria-hidden="true" />
             Exportar a Excel
@@ -1399,21 +1445,36 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
             No hay establecimientos para mostrar con los filtros seleccionados.
           </div>
         ) : (
-          <div className="h-[420px] w-full lg:h-[480px]">
+          <div className="h-[470px] w-full min-w-0 overflow-hidden sm:h-[420px] lg:h-[480px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                margin={{ top: 30, right: isProductivityIndicator ? 190 : isDropoutIndicator ? 48 : 100, left: 4, bottom: 70 }}
+                margin={{
+                  top: 30,
+                  right: isSmallScreen
+                    ? isProductivityIndicator
+                      ? 100
+                      : isDropoutIndicator
+                        ? 72
+                        : 72
+                    : isProductivityIndicator
+                      ? 190
+                      : isDropoutIndicator
+                        ? 48
+                        : 100,
+                  left: 4,
+                  bottom: isSmallScreen ? 110 : 70,
+                }}
                 barCategoryGap="28%"
               >
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" vertical={false} />
                 <XAxis
                   dataKey="nombre"
                   interval={0}
-                  angle={0}
-                  textAnchor="middle"
-                  height={85}
-                  tick={{ fill: '#475569', fontSize: 11 }}
+                  angle={isSmallScreen ? -40 : 0}
+                  textAnchor={isSmallScreen ? 'end' : 'middle'}
+                  height={isSmallScreen ? 100 : 85}
+                  tick={{ fill: '#475569', fontSize: isSmallScreen ? 10 : 11 }}
                   axisLine={{ stroke: '#cbd5e1' }}
                   tickLine={false}
                 />
@@ -1557,8 +1618,8 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     dataKey="tasaDesercion"
                     fill="#16a34a"
                     radius={[4, 4, 0, 0]}
-                    barSize={48}
-                    maxBarSize={48}
+                    barSize={isSmallScreen ? 32 : 48}
+                    maxBarSize={isSmallScreen ? 32 : 48}
                   >
                     {chartData.map((row) => (
                       <Cell
@@ -1571,9 +1632,13 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     <LabelList
                       dataKey="tasaDesercion"
                       position="top"
-                      formatter={(value: number | null) => value === null ? '' : formatPercentage(value)}
+                      formatter={(value: number | null) =>
+                        (isSmallScreen && !showMobileDataLabels) || value === null
+                          ? ''
+                          : formatChartPercentage(value)
+                      }
                       fill="#334155"
-                      fontSize={11}
+                      fontSize={isSmallScreen ? 9 : 11}
                       fontWeight={700}
                       pointerEvents="none"
                     />
@@ -1585,15 +1650,19 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     dataKey="porcentajeJunio"
                     fill="#2F6B3F"
                     radius={[4, 4, 0, 0]}
-                    barSize={48}
-                    maxBarSize={48}
+                    barSize={isSmallScreen ? 32 : 48}
+                    maxBarSize={isSmallScreen ? 32 : 48}
                   >
                     <LabelList
                       dataKey="porcentajeJunio"
                       position="top"
-                      formatter={(value: number) => value > 0 ? formatProductivityRate(value) : ''}
+                      formatter={(value: number) =>
+                        (isSmallScreen && !showMobileDataLabels) || value <= 0
+                          ? ''
+                          : formatChartProductivityRate(value)
+                      }
                       fill="#334155"
-                      fontSize={12}
+                      fontSize={isSmallScreen ? 9 : 12}
                       fontWeight={700}
                     />
                   </Bar>
@@ -1604,15 +1673,19 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     dataKey="porcentajeIncremento"
                     fill="#D32E3A"
                     radius={[4, 4, 0, 0]}
-                    barSize={48}
-                    maxBarSize={48}
+                    barSize={isSmallScreen ? 32 : 48}
+                    maxBarSize={isSmallScreen ? 32 : 48}
                   >
                     <LabelList
                       dataKey="porcentajeIncremento"
                       position="top"
-                      formatter={(value: number) => value > 0 ? formatProductivityRate(value) : ''}
+                      formatter={(value: number) =>
+                        (isSmallScreen && !showMobileDataLabels) || value <= 0
+                          ? ''
+                          : formatChartProductivityRate(value)
+                      }
                       fill="#334155"
-                      fontSize={12}
+                      fontSize={isSmallScreen ? 9 : 12}
                       fontWeight={700}
                     />
                   </Bar>
@@ -1624,20 +1697,22 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     stackId="cobertura"
                     fill="#2F6B3F"
                     radius={[0, 0, 0, 0]}
-                    barSize={48}
-                    maxBarSize={48}
+                    barSize={isSmallScreen ? 32 : 48}
+                    maxBarSize={isSmallScreen ? 32 : 48}
                     isAnimationActive={false}
                   >
                     <LabelList
                       dataKey="porcentajeJunio"
                       position="inside"
                       formatter={(value: number | null) =>
-                        value !== null && parseNumericValue(value) > 0.01
-                          ? formatPercentage(parseNumericValue(value))
+                        value !== null &&
+                        parseNumericValue(value) > 0.01 &&
+                        (!isSmallScreen || showMobileInsideLabels)
+                          ? formatChartPercentage(parseNumericValue(value))
                           : ''
                       }
                       fill="#ffffff"
-                      fontSize={10}
+                      fontSize={isSmallScreen ? 8 : 10}
                       fontWeight={700}
                       pointerEvents="none"
                     />
@@ -1650,20 +1725,22 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     stackId="cobertura"
                     fill="#D32E3A"
                     radius={[4, 4, 0, 0]}
-                    barSize={48}
-                    maxBarSize={48}
+                    barSize={isSmallScreen ? 32 : 48}
+                    maxBarSize={isSmallScreen ? 32 : 48}
                     isAnimationActive={false}
                   >
                     <LabelList
                       dataKey="porcentajeIncremento"
                       position="inside"
                       formatter={(value: number | null) =>
-                        value !== null && parseNumericValue(value) > 0.01
-                          ? formatPercentage(parseNumericValue(value))
+                        value !== null &&
+                        parseNumericValue(value) > 0.01 &&
+                        (!isSmallScreen || showMobileInsideLabels)
+                          ? formatChartPercentage(parseNumericValue(value))
                           : ''
                       }
                       fill="#ffffff"
-                      fontSize={10}
+                      fontSize={isSmallScreen ? 8 : 10}
                       fontWeight={700}
                       pointerEvents="none"
                     />
@@ -1671,10 +1748,12 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                       dataKey="cobertura"
                       position="top"
                       formatter={(value: number | null) =>
-                        value === null ? '' : formatPercentage(parseNumericValue(value))
+                        (isSmallScreen && !showMobileDataLabels) || value === null
+                          ? ''
+                          : formatChartPercentage(parseNumericValue(value))
                       }
                       fill="#334155"
-                      fontSize={11}
+                      fontSize={isSmallScreen ? 9 : 11}
                       fontWeight={700}
                       pointerEvents="none"
                     />
@@ -1700,7 +1779,7 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
         </div>
         <div className="overflow-x-auto">
           <table className={`${isDropoutIndicator ? 'min-w-[900px]' : 'min-w-[1240px]'} divide-y divide-slate-200 text-sm`}>
-            <thead className="bg-[#0d4859] text-left text-xs uppercase tracking-wide text-white">
+            <thead className="bg-slate-800 text-left text-xs uppercase tracking-wide text-white">
               <tr>
                 <th scope="col" className="min-w-48 px-4 py-3 font-bold">Centro de Salud</th>
                 {isDropoutIndicator ? (
@@ -1745,10 +1824,10 @@ export function CaiReportes({ gestion = 2026 }: CaiReportesProps) {
                     </th>
                   </>
                 )}
-                <th scope="col" className="min-w-36 bg-[#0d4859] px-4 py-3 text-center font-bold">
+                <th scope="col" className="min-w-36 bg-slate-800 px-4 py-3 text-center font-bold">
                   Estado / Semáforo
                 </th>
-                <th scope="col" className="min-w-20 bg-[#0d4859] px-4 py-3 text-center font-bold">
+                <th scope="col" className="min-w-20 bg-slate-800 px-4 py-3 text-center font-bold">
                   Ver
                 </th>
               </tr>
