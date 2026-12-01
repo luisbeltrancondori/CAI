@@ -471,7 +471,7 @@ export function CaiIdentificacionForm({
             <p className="mt-0.5 text-[11px] text-white/75 sm:text-xs">Montero · Santa Cruz · Bolivia</p>
           </div>
         </div>
-        <p className="hidden text-right text-sm font-semibold italic text-white/90 md:block">Juntos por una mejor ciudad</p>
+        <p className="hidden text-right text-sm font-semibold italic text-white/90 md:block">© 2026 Soluciones Informáticas LBC. Todos los derechos reservados. | Contacto: 62108877.</p>
       </footer>
     </main>
   )
