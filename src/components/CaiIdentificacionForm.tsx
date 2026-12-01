@@ -242,43 +242,45 @@ export function CaiIdentificacionForm({
     <main className="login-shell flex min-h-screen w-full flex-col overflow-x-hidden bg-[#eef2f5] lg:grid lg:grid-cols-[minmax(0,65fr)_minmax(390px,35fr)]">
       <section
         aria-label="Identidad institucional"
-        className="relative isolate flex min-h-[260px] flex-col overflow-hidden text-white lg:min-h-[calc(100vh-72px)]"
+        className="relative isolate flex min-h-[260px] flex-col overflow-hidden bg-[#be1823] text-white lg:min-h-[calc(100vh-72px)]"
       >
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-no-repeat"
-          style={{
-            backgroundImage: `url(${photoMontero})`,
-            backgroundSize: 'auto 180%',
-            backgroundPosition: '72% 12%',
-          }}
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${photoMontero})` }}
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(135deg,rgba(170,20,36,.96)_0%,rgba(190,31,43,.88)_48%,rgba(118,24,38,.72)_100%)]"
+          className="absolute inset-0 bg-[linear-gradient(105deg,rgba(185,22,34,0.98)_0%,rgba(185,22,34,0.94)_42%,rgba(185,22,34,0.45)_68%,rgba(185,22,34,0.05)_100%)]"
         />
         <div aria-hidden="true" className="absolute -right-28 -top-32 h-80 w-80 rounded-full border border-white/15" />
         <div aria-hidden="true" className="absolute -bottom-48 right-[-8rem] h-[28rem] w-[28rem] rounded-full border-[70px] border-white/[0.07]" />
+        <div
+          aria-hidden="true"
+          className="absolute left-0 top-0 z-0 h-28 w-[min(34rem,88%)] rounded-br-[120px] bg-white/95 shadow-sm sm:h-32 lg:h-36"
+        />
 
-        <header className="relative z-10 flex items-center gap-4 px-5 pt-5 sm:px-8 sm:pt-7 lg:px-12 lg:pt-9 xl:px-16">
+        <header className="relative z-20 flex items-center gap-4 px-5 pt-5 sm:px-8 sm:pt-7 lg:px-12 lg:pt-9 xl:px-16">
           <img
             src={logoGam}
             alt="Gobierno Autónomo Municipal de Montero"
-            className="h-16 w-auto max-w-[200px] object-contain sm:h-20 lg:h-24"
+            className="h-14 w-auto max-w-[200px] object-contain sm:h-16 lg:h-[4.5rem]"
           />
-          <div className="hidden border-l border-white/50 pl-4 sm:block">
-            <p className="text-lg font-black leading-none tracking-tight lg:text-2xl">MONTERO</p>
-            <p className="mt-1 text-base font-semibold italic text-white/95 lg:text-xl">Construyendo Juntos</p>
+          <div className="hidden border-l border-[#123d36]/20 pl-4 sm:block">
+            <p className="text-lg font-black leading-none tracking-tight text-[#14532d] lg:text-2xl">MONTERO</p>
+            <p className="mt-1 text-base font-semibold italic text-[#be1823] lg:text-xl">Construyendo Juntos</p>
           </div>
-          <img
-            src={logoSus}
-            alt="Sistema Único de Salud"
-            className="ml-auto h-12 w-auto object-contain opacity-95 sm:h-16 lg:h-20"
-          />
+          <div className="ml-auto rounded-2xl bg-white/85 px-3 py-2 backdrop-blur-sm">
+            <img
+              src={logoSus}
+              alt="Sistema Único de Salud"
+              className="h-10 w-auto object-contain sm:h-12 lg:h-16"
+            />
+          </div>
         </header>
 
         <div className="relative z-10 flex flex-1 flex-col justify-center px-5 py-5 sm:px-8 lg:px-12 lg:py-8 xl:px-16">
-          <h1 className="flex items-center gap-3 text-white sm:gap-5">
+          <h1 className="flex items-center gap-3 text-white drop-shadow-[0_2px_8px_rgba(15,23,42,0.55)] sm:gap-5">
             <span className="text-5xl font-black tracking-tight drop-shadow-sm sm:text-6xl lg:text-7xl xl:text-8xl">CAI</span>
             <span aria-hidden="true" className="h-12 w-px bg-white/70 sm:h-16 lg:h-20" />
             <span className="max-w-xl text-sm font-bold leading-tight tracking-[0.08em] sm:text-xl lg:text-2xl xl:text-3xl">
@@ -296,10 +298,12 @@ export function CaiIdentificacionForm({
             { label: 'Información Segura', icon: ShieldCheck },
             { label: 'Transparencia', icon: Handshake },
             { label: 'Servicio Municipal', icon: UsersRound },
-          ].map(({ label, icon: Icon }) => (
+          ].map(({ label, icon: Icon }, index) => (
             <div
               key={label}
-              className="flex min-h-16 flex-col items-center justify-center gap-2 text-center"
+              className={`flex min-h-16 flex-col items-center justify-center gap-2 text-center ${
+                index % 2 === 0 ? 'border-r border-white/30' : ''
+              } sm:border-r-0 ${index < 3 ? 'sm:border-r sm:border-white/30' : ''}`}
             >
               <Icon className="h-6 w-6 text-white sm:h-7 sm:w-7" aria-hidden="true" />
               <span className="text-sm font-semibold text-white">{label}</span>
@@ -310,11 +314,34 @@ export function CaiIdentificacionForm({
 
       <section
         aria-label={mode === 'login' ? 'Inicio de sesión' : mode === 'admin' ? 'Acceso administrador' : 'Registro de operador'}
-        className="flex min-w-0 flex-col items-center justify-center px-4 py-8 sm:px-8 lg:min-h-[calc(100vh-72px)] lg:px-6 lg:py-6"
+        className="relative isolate flex min-w-0 flex-col items-center justify-center overflow-hidden bg-[#f8fafc] px-4 py-8 sm:px-8 lg:min-h-[calc(100vh-72px)] lg:px-6 lg:py-6"
       >
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+          <svg
+            className="absolute right-0 top-0 h-52 w-52"
+            viewBox="0 0 240 240"
+            fill="none"
+            preserveAspectRatio="xMaxYMin meet"
+          >
+            <path d="M240 0H106C151 24 198 61 240 110V0Z" fill="#15803D" fillOpacity=".14" />
+            <path d="M240 0H148C181 24 213 54 240 86V0Z" fill="#C81E2B" fillOpacity=".18" />
+            <path d="M240 22C205 35 179 56 160 83" stroke="#C81E2B" strokeOpacity=".42" strokeWidth="2" />
+            <path d="M240 48C212 58 194 74 180 94" stroke="#15803D" strokeOpacity=".45" strokeWidth="2" />
+          </svg>
+          <svg
+            className="absolute bottom-0 left-0 h-20 w-full"
+            viewBox="0 0 600 100"
+            fill="none"
+            preserveAspectRatio="none"
+          >
+            <path d="M0 28C174 93 404 92 600 24V100H0V28Z" fill="#C81E2B" fillOpacity=".9" />
+            <path d="M0 42C174 106 404 105 600 38V100H0V42Z" fill="#FFFFFF" />
+            <path d="M0 56C174 118 404 117 600 52V100H0V56Z" fill="#123D36" />
+          </svg>
+        </div>
         <form
           onSubmit={handleSubmit}
-          className={`login-card w-full max-w-[430px] rounded-[20px] border border-white/80 bg-white px-5 py-6 shadow-[0_24px_60px_-30px_rgba(15,23,42,.38)] sm:px-8 ${
+          className={`login-card relative z-10 w-full max-w-[430px] rounded-[20px] border border-white/80 bg-white px-5 py-6 shadow-[0_24px_60px_-30px_rgba(15,23,42,.38)] sm:px-8 ${
             mode === 'login' ? 'space-y-4' : 'space-y-4'
           }`}
         >
