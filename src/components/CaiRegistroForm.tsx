@@ -93,6 +93,13 @@ export function CaiRegistroForm({
   const isCalculatedDropout = isCalculatedDropoutIndicator(indicadorSeleccionado)
   const isSrpDropout = Number(indicadorSeleccionado?.numero_indicador) === 14
   const isProductivity = isMonthlyProductivityIndicator(indicadorSeleccionado, grupos)
+  const canSaveConfigurationOnly =
+    Boolean(operatorAccessToken) &&
+    !isProductivity &&
+    !isCalculatedDropout &&
+    mes.trim() === '' &&
+    numerador.trim() === '' &&
+    denominador.trim() === ''
   const isRestrictedMaternalBirthIndicator =
     isMaternalBirthIndicator(indicadorSeleccionado, grupos) &&
     !isMaternalBirthEstablishment({ nombre: establecimientoNombre })
@@ -380,26 +387,31 @@ export function CaiRegistroForm({
     const poblacionValue = Number(poblacion)
     const numeradorValue = Number(numerador)
     const monthlyDenominator = Number(denominador)
+    const saveConfigurationOnly = canSaveConfigurationOnly
 
     const hasInvalidMonthlyValues =
-      !indicadorId ||
-      !mes ||
-      numerador.trim() === '' ||
-      !Number.isFinite(numeradorValue) ||
-      numeradorValue < 0 ||
-      (isProductivity &&
-        (denominador.trim() === '' ||
-          !Number.isFinite(monthlyDenominator) ||
-          monthlyDenominator < 0))
+      !saveConfigurationOnly &&
+      (
+        !indicadorId ||
+        !mes ||
+        numerador.trim() === '' ||
+        !Number.isFinite(numeradorValue) ||
+        numeradorValue < 0 ||
+        (isProductivity &&
+          (denominador.trim() === '' ||
+            !Number.isFinite(monthlyDenominator) ||
+            monthlyDenominator < 0))
+      )
     const hasInvalidAnnualValues =
       compromiso.trim() === '' ||
       poblacion.trim() === '' ||
       !Number.isFinite(compromisoValue) ||
       !Number.isFinite(poblacionValue) ||
       compromisoValue < 0 ||
+      !Number.isInteger(poblacionValue) ||
       poblacionValue < 0
 
-    if (hasInvalidMonthlyValues || (!operatorAccessToken && !isProductivity && hasInvalidAnnualValues)) {
+    if (hasInvalidMonthlyValues || (!isProductivity && hasInvalidAnnualValues)) {
       setNotice({ type: 'error', text: 'Complete todos los campos con valores numéricos válidos, iguales o mayores a cero.' })
       return
     }
@@ -410,9 +422,21 @@ export function CaiRegistroForm({
         await saveOperatorRegistration(operatorAccessToken, {
           indicatorId: indicadorId,
           gestion,
-          mes: Number(mes),
-          valorNumerador: numeradorValue,
-          valorDenominador: isProductivity ? monthlyDenominator : null,
+          ...(saveConfigurationOnly
+            ? {}
+            : {
+                mes: Number(mes),
+                valorNumerador: numeradorValue,
+                valorDenominador: isProductivity ? monthlyDenominator : null,
+              }),
+          ...(!isProductivity
+            ? {
+                configuration: {
+                  compromisoGestion: compromisoValue,
+                  poblacionProgramada: poblacionValue,
+                },
+              }
+            : {}),
         })
       } else {
         const supabase = getSupabaseClient()
@@ -456,8 +480,12 @@ export function CaiRegistroForm({
 
       setNotice({
         type: 'success',
-        text: operatorAccessToken
+        text: operatorAccessToken && isProductivity
           ? 'El registro mensual se guardó correctamente.'
+          : operatorAccessToken && saveConfigurationOnly
+            ? 'La configuración anual se guardó correctamente.'
+            : operatorAccessToken
+              ? 'La configuración anual y el registro mensual se guardaron correctamente.'
           : isProductivity
             ? 'El registro mensual de productividad se guardó correctamente.'
             : 'La configuración y el registro mensual se guardaron correctamente.',
@@ -584,7 +612,8 @@ export function CaiRegistroForm({
           <p className="mt-1 text-sm text-slate-500">Los valores existentes se cargan al elegir el indicador.</p>
           {operatorAccessToken && (
             <p className="mt-1 text-xs text-slate-600">
-              Configuración anual informativa; no es necesaria para guardar registros mensuales.
+              Complete ambos valores para guardarlos junto al registro mensual. Para guardar solo la configuración anual,
+              deje el mes sin seleccionar.
             </p>
           )}
         </div>
@@ -592,23 +621,22 @@ export function CaiRegistroForm({
           <label className="block text-sm font-medium text-slate-700">
             Compromiso de Gestión (meta)
             <input
-              className={`${inputClassName} ${operatorAccessToken ? 'cursor-not-allowed bg-slate-100 text-slate-600' : ''}`}
+              className={inputClassName}
               type="number"
               min="0"
-              step={isProductivity ? '1' : 'any'}
-              inputMode={isProductivity ? 'numeric' : 'decimal'}
+              step="any"
+              inputMode="decimal"
               placeholder="Ej. 0.96"
               value={compromiso}
               onChange={(event) => setCompromiso(event.target.value)}
-              readOnly={Boolean(operatorAccessToken)}
               disabled={!indicadorId || isLoadingConfig || isRestrictedMaternalBirthIndicator}
-              required={!operatorAccessToken}
+              required
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Población programada
             <input
-              className={`${inputClassName} ${operatorAccessToken ? 'cursor-not-allowed bg-slate-100 text-slate-600' : ''}`}
+              className={inputClassName}
               type="number"
               min="0"
               step="1"
@@ -616,9 +644,8 @@ export function CaiRegistroForm({
               placeholder="Ej. 250"
               value={poblacion}
               onChange={(event) => setPoblacion(event.target.value)}
-              readOnly={Boolean(operatorAccessToken)}
               disabled={!indicadorId || isLoadingConfig || isRestrictedMaternalBirthIndicator}
-              required={!operatorAccessToken}
+              required
             />
           </label>
         </div>
@@ -706,7 +733,7 @@ export function CaiRegistroForm({
               value={mes}
               onChange={(event) => handleMesChange(event.target.value)}
               disabled={!indicadorId || isRestrictedMaternalBirthIndicator}
-              required
+              required={!canSaveConfigurationOnly}
             >
               <option value="">Seleccione un mes</option>
               {MESES.map((nombre, index) => (
@@ -730,7 +757,7 @@ export function CaiRegistroForm({
               value={numerador}
               onChange={(event) => setNumerador(event.target.value)}
               disabled={!mes || isLoadingRegistro || isRestrictedMaternalBirthIndicator}
-              required
+              required={!canSaveConfigurationOnly}
             />
           </label>
           {isProductivity && (
@@ -781,7 +808,7 @@ export function CaiRegistroForm({
           type="submit"
           disabled={
             !indicadorId ||
-            !mes ||
+            (!canSaveConfigurationOnly && !mes) ||
             isSaving ||
             isLoadingConfig ||
             isLoadingRegistro ||

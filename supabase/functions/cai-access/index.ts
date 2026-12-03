@@ -293,16 +293,20 @@ Deno.serve(async (request) => {
     if (action === 'save_registration') {
       const indicatorId = requiredUuid(body, 'indicatorId')
       const year = requiredInteger(body, 'gestion', 2000, 2200)
-      const month = requiredInteger(body, 'mes', 1, 12)
-      const numerator = requiredNonNegativeNumber(body, 'valorNumerador')
-      const denominator = body.valorDenominador === null
+      const hasMonthlyValues =
+        body.mes !== undefined ||
+        body.valorNumerador !== undefined ||
+        body.valorDenominador !== undefined
+      const month = hasMonthlyValues ? requiredInteger(body, 'mes', 1, 12) : null
+      const numerator = hasMonthlyValues ? requiredNonNegativeNumber(body, 'valorNumerador') : null
+      const denominator = !hasMonthlyValues
         ? null
-        : requiredNonNegativeNumber(body, 'valorDenominador')
+        : body.valorDenominador === null
+          ? null
+          : requiredNonNegativeNumber(body, 'valorDenominador')
       const configuration = body.configuration
-
-      if (configuration !== undefined && configuration !== null) {
-        throw new RequestError('Los operadores no pueden modificar la configuración anual.', 403)
-      }
+      let annualCommitment: number | null = null
+      let annualPopulation: number | null = null
 
       const { data: indicator, error: indicatorError } = await serviceClient
         .from('cai_indicadores')
@@ -325,12 +329,26 @@ Deno.serve(async (request) => {
       const isProductivityIndicator = isMonthlyProductivityIndicator(indicator, [group])
 
       if (isProductivityIndicator) {
+        if (configuration !== undefined && configuration !== null) {
+          throw new RequestError('El indicador de productividad no tiene configuración anual editable.', 400)
+        }
+        if (!hasMonthlyValues) {
+          throw new RequestError('El indicador de productividad requiere un registro mensual.', 400)
+        }
         if (denominator === null) {
           throw new RequestError('El indicador de productividad requiere un denominador mensual.', 400)
         }
       } else {
         if (denominator !== null) {
           throw new RequestError('Este indicador no admite denominador mensual.', 400)
+        }
+        if (!isRecord(configuration)) {
+          throw new RequestError('La configuración anual del indicador es obligatoria.', 400)
+        }
+        annualCommitment = requiredNonNegativeNumber(configuration, 'compromisoGestion')
+        annualPopulation = requiredNonNegativeNumber(configuration, 'poblacionProgramada')
+        if (!Number.isInteger(annualPopulation)) {
+          throw new RequestError('La población programada debe ser un número entero igual o mayor a cero.', 400)
         }
       }
 
@@ -344,6 +362,39 @@ Deno.serve(async (request) => {
         if (!isMaternalBirthEstablishment(establishment)) {
           throw new RequestError('El indicador 26 no aplica a este establecimiento.', 403)
         }
+      }
+
+      if (!isProductivityIndicator) {
+        if (annualCommitment === null || annualPopulation === null) {
+          throw new RequestError('La configuración anual del indicador es obligatoria.', 400)
+        }
+
+        const { error: configurationError } = await serviceClient
+          .from('cai_config_establecimiento')
+          .upsert(
+            {
+              establecimiento_id: operator.establecimiento_id,
+              indicador_id: indicatorId,
+              gestion: year,
+              compromiso_gestion: annualCommitment,
+              poblacion_programada: annualPopulation,
+            },
+            { onConflict: 'establecimiento_id,indicador_id,gestion' },
+          )
+        if (configurationError) {
+          console.error('cai-access save_registration configuration upsert failed:', configurationError)
+          throw new RequestError(
+            `No se pudo guardar la configuración anual: ${configurationError.message}`,
+            500,
+          )
+        }
+      }
+
+      if (!hasMonthlyValues) {
+        return jsonResponse({ success: true, configurationSaved: true, monthlySaved: false })
+      }
+      if (month === null || numerator === null) {
+        throw new RequestError('Los valores del registro mensual no son válidos.', 400)
       }
 
       const { error } = await serviceClient
@@ -360,9 +411,15 @@ Deno.serve(async (request) => {
           { onConflict: 'establecimiento_id,indicador_id,gestion,mes' },
         )
       if (error) {
-        throw new Error(`No se pudo guardar el registro mensual: ${error.message}`)
+        console.error('cai-access save_registration monthly upsert failed:', error)
+        throw new RequestError(
+          isProductivityIndicator
+            ? `No se pudo guardar el registro mensual: ${error.message}`
+            : `La configuración anual se guardó, pero no se pudo guardar el registro mensual: ${error.message}`,
+          500,
+        )
       }
-      return jsonResponse({ success: true })
+      return jsonResponse({ success: true, configurationSaved: !isProductivityIndicator, monthlySaved: true })
     }
 
     if (action === 'report_data') {

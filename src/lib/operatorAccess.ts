@@ -140,9 +140,13 @@ export function saveOperatorRegistration(
   body: {
     indicatorId: string
     gestion: number
-    mes: number
-    valorNumerador: number
-    valorDenominador: number | null
+    mes?: number
+    valorNumerador?: number
+    valorDenominador?: number | null
+    configuration?: {
+      compromisoGestion: number
+      poblacionProgramada: number
+    }
   },
 ): Promise<{ success: boolean }> {
   return invokeOperatorAccess({ action: 'save_registration', ...body }, accessToken)
