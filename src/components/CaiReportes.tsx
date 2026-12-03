@@ -399,6 +399,7 @@ export function CaiReportes({
   const [establecimientos, setEstablecimientos] = useState<Establecimiento[]>([])
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [indicadores, setIndicadores] = useState<Indicador[]>([])
+  const [indicadoresCatalogo, setIndicadoresCatalogo] = useState<Indicador[]>([])
   const [configuraciones, setConfiguraciones] = useState<Configuracion[]>([])
   const [registros, setRegistros] = useState<RegistroMensual[]>([])
   const [establecimientoId, setEstablecimientoId] = useState('')
@@ -462,21 +463,33 @@ export function CaiReportes({
   useEffect(() => {
     let active = true
     setIndicadores([])
+    setIndicadoresCatalogo([])
     setIndicadorId('')
 
     async function loadIndicadores() {
       setIsLoadingIndicadores(true)
       try {
-        let query = getSupabaseClient()
-          .from('cai_indicadores')
-          .select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion')
-        const { data, error: queryError } = await query
-        if (queryError) throw queryError
+        const supabase = getSupabaseClient()
+        const [activeIndicatorsResponse, fullCatalogResponse] = await Promise.all([
+          supabase
+            .from('cai_indicadores')
+            .select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion')
+            .eq('activo', true),
+          supabase
+            .from('cai_indicadores')
+            .select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion'),
+        ])
+        if (activeIndicatorsResponse.error) throw activeIndicatorsResponse.error
+        if (fullCatalogResponse.error) throw fullCatalogResponse.error
         if (active) {
-          const sortedIndicators = (data ?? []).sort(
+          const sortedIndicators = (activeIndicatorsResponse.data ?? []).sort(
+            (a, b) => (Number.parseInt(a.numero_indicador, 10) || 0) - (Number.parseInt(b.numero_indicador, 10) || 0),
+          )
+          const sortedCatalog = (fullCatalogResponse.data ?? []).sort(
             (a, b) => (Number.parseInt(a.numero_indicador, 10) || 0) - (Number.parseInt(b.numero_indicador, 10) || 0),
           )
           setIndicadores(sortedIndicators)
+          setIndicadoresCatalogo(sortedCatalog)
         }
       } catch (loadError) {
         if (active) setError(`No se pudieron cargar los indicadores del filtro: ${errorMessage(loadError)}`)
@@ -514,7 +527,7 @@ export function CaiReportes({
       (indicador) => indicador.id === indicadorId && indicador.grupo_id === grupoId,
     )
     const dropoutSources = selectedIndicatorForFetch && isCalculatedDropoutIndicator(selectedIndicatorForFetch)
-      ? Object.values(getDropoutSourceIndicators(selectedIndicatorForFetch, indicadores))
+      ? Object.values(getDropoutSourceIndicators(selectedIndicatorForFetch, indicadoresCatalogo))
           .filter((indicator): indicator is Indicador => Boolean(indicator))
       : []
     const indicadorIds = selectedIndicatorForFetch
@@ -585,6 +598,7 @@ export function CaiReportes({
     grupoId,
     indicadorId,
     indicadores,
+    indicadoresCatalogo,
     isLoadingCatalogos,
     isLoadingIndicadores,
     mes,
@@ -611,7 +625,7 @@ export function CaiReportes({
     isDropoutIndicator && isSrpDropoutIndicator(selectedIndicator)
   const dropoutName = isSrpDropout ? 'Deserción SRP' : 'Deserción 3ra Pentavalente'
   const dropoutSourceIndicators = isDropoutIndicator && selectedIndicator
-    ? Object.values(getDropoutSourceIndicators(selectedIndicator, indicadores))
+    ? Object.values(getDropoutSourceIndicators(selectedIndicator, indicadoresCatalogo))
         .filter((indicator): indicator is Indicador => Boolean(indicator))
     : []
   const hasDropoutSources =
@@ -621,7 +635,7 @@ export function CaiReportes({
       Number(indicator.numero_indicador) === (isSrpDropout ? 12 : 57),
   )
   const dropoutFinalDoseIndicator = isDropoutIndicator && selectedIndicator
-    ? getDropoutSourceIndicators(selectedIndicator, indicadores).finalDose
+    ? getDropoutSourceIndicators(selectedIndicator, indicadoresCatalogo).finalDose
     : undefined
 
   useEffect(() => {
@@ -920,6 +934,7 @@ export function CaiReportes({
     dropoutFirstDoseIndicator,
     dropoutFinalDoseIndicator,
     indicadores,
+    indicadoresCatalogo,
   ])
 
   const coverageYAxisMax = useMemo(() => {
@@ -1000,7 +1015,7 @@ export function CaiReportes({
     const productivityMode = isProductivityIndicator
     const dropoutMode = isDropoutIndicator
     const { firstDose: firstDoseIndicator, finalDose: finalDoseIndicator } = dropoutMode
-      ? getDropoutSourceIndicators(selectedIndicator, indicadores)
+      ? getDropoutSourceIndicators(selectedIndicator, indicadoresCatalogo)
       : { firstDose: undefined, finalDose: undefined }
     let firstDosesAccumulated = 0
     let secondDosesAccumulated = 0
@@ -1045,7 +1060,16 @@ export function CaiReportes({
         atendidos: atendidosAcumulados,
       }
     })
-  }, [establecimientoModal, registros, mes, isProductivityIndicator, isDropoutIndicator, indicadores, selectedIndicator])
+  }, [
+    establecimientoModal,
+    registros,
+    mes,
+    isProductivityIndicator,
+    isDropoutIndicator,
+    indicadores,
+    indicadoresCatalogo,
+    selectedIndicator,
+  ])
   const maxDesercionMensual = Math.max(
     10,
     Math.ceil(datosMensualesModal.reduce((max, item) => Math.max(max, item.atendidos ?? 0), 0) / 5) * 5,

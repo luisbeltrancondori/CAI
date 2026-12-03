@@ -87,6 +87,7 @@ export interface Database {
           descripcion: string
           numerador_explicacion: string | null
           denominador_explicacion: string | null
+          activo: boolean
         }
         Insert: {
           id?: string
@@ -95,6 +96,7 @@ export interface Database {
           descripcion: string
           numerador_explicacion?: string | null
           denominador_explicacion?: string | null
+          activo?: boolean
         }
         Update: {
           id?: string
@@ -103,6 +105,7 @@ export interface Database {
           descripcion?: string
           numerador_explicacion?: string | null
           denominador_explicacion?: string | null
+          activo?: boolean
         }
         Relationships: []
       }

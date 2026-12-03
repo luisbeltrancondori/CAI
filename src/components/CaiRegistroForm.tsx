@@ -17,7 +17,7 @@ import {
   isMonthlyProductivityIndicator,
 } from '../lib/indicatorMetrics'
 
-type Indicador = Database['public']['Tables']['cai_indicadores']['Row']
+type Indicador = Omit<Database['public']['Tables']['cai_indicadores']['Row'], 'activo'>
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
 
 type CaiRegistroFormProps = {

@@ -7,6 +7,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   ShieldCheck,
   TableProperties,
   X,
@@ -32,13 +33,16 @@ import photoMontero from './assets/Montero.jpeg'
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
 type Establecimiento = Pick<Database['public']['Tables']['cai_establecimientos']['Row'], 'id' | 'nombre'>
-type ActiveView = 'inicio' | 'registro' | 'reportes' | 'matriz' | 'aprobaciones'
+type ActiveView = 'inicio' | 'registro' | 'reportes' | 'matriz' | 'aprobaciones' | 'configuracion'
 type AppRole = 'administrador' | 'operador' | 'invitado'
 const CaiReportes = lazy(() =>
   import('./components/CaiReportes').then((module) => ({ default: module.CaiReportes })),
 )
 const CaiMatrizRevision = lazy(() =>
   import('./components/CaiMatrizRevision').then((module) => ({ default: module.CaiMatrizRevision })),
+)
+const ConfiguracionIndicadores = lazy(() =>
+  import('./components/ConfiguracionIndicadores').then((module) => ({ default: module.ConfiguracionIndicadores })),
 )
 
 type SidebarProps = {
@@ -95,6 +99,7 @@ function Sidebar({
     { view: 'reportes', label: 'Reportes de Cobertura', icon: BarChart3 },
     { view: 'matriz', label: 'Matriz Mensual', icon: TableProperties },
     { view: 'aprobaciones', label: 'Aprobación de Operadores', icon: ShieldCheck },
+    { view: 'configuracion', label: 'Configuración', icon: Settings },
   ]
   const links = allLinks.filter(({ view }) => {
     if (role === 'administrador') return true
@@ -537,7 +542,7 @@ export function App() {
 
   function handleSelectView(view: ActiveView) {
     const role: AppRole = adminEmail ? 'administrador' : isGuestSession ? 'invitado' : 'operador'
-    if (role !== 'administrador' && (view === 'matriz' || view === 'aprobaciones')) return
+    if (role !== 'administrador' && (view === 'matriz' || view === 'aprobaciones' || view === 'configuracion')) return
     if (role === 'invitado' && view === 'registro') return
     setActiveView(view)
     setIsMobileMenuOpen(false)
@@ -586,6 +591,7 @@ export function App() {
     reportes: 'Reportes de Cobertura',
     matriz: 'Matriz Mensual',
     aprobaciones: 'Aprobación de Operadores',
+    configuracion: 'Configuración de indicadores',
   }
   const viewDescriptions: Record<ActiveView, string> = {
     inicio: 'Comité de Análisis de Información · Gobierno Autónomo Municipal de Montero',
@@ -593,6 +599,7 @@ export function App() {
     reportes: 'Analice la cobertura y el avance de los indicadores por establecimiento.',
     matriz: 'Revise la información mensual consolidada de los establecimientos.',
     aprobaciones: 'Gestione las solicitudes de acceso de operadores.',
+    configuracion: 'Active o desactive los indicadores que se mostrarán en los reportes de cobertura.',
   }
   const activeEstablishment = adminEmail
     ? establecimientos.find((establishment) => establishment.id === adminEstablecimientoId)
@@ -790,6 +797,16 @@ export function App() {
               error={adminAuthError}
               onSignOut={() => void handleLogout()}
             />
+          ) : activeView === 'configuracion' && role === 'administrador' ? (
+            <Suspense
+              fallback={
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+                  Cargando la configuración de indicadores…
+                </div>
+              }
+            >
+              <ConfiguracionIndicadores />
+            </Suspense>
           ) : activeView === 'registro' && role !== 'invitado' ? (
             <div className="mx-auto w-full max-w-5xl">
               {role === 'administrador' && (
