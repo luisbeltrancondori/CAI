@@ -585,6 +585,7 @@ export function App() {
     session,
   }
   const role = navigationProps.role
+  const isConfigurationView = activeView === 'configuracion'
   const viewTitles: Record<ActiveView, string> = {
     inicio: 'SISTEMA SICOFS · Gestión 2026',
     registro: 'Compromisos de Gestión CAI 2026',
@@ -608,8 +609,8 @@ export function App() {
       : undefined
 
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
-      <div className="hidden md:block">
+    <div className={`min-h-screen bg-[#f8fafc] ${isConfigurationView ? 'print:min-h-0 print:bg-white' : ''}`}>
+      <div className={`hidden md:block ${isConfigurationView ? 'print:hidden' : ''}`}>
         <Sidebar
           {...navigationProps}
           isCollapsed={isSidebarCollapsed}
@@ -617,8 +618,8 @@ export function App() {
         />
       </div>
 
-      <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-16' : 'md:pl-64'}`}>
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 md:hidden">
+      <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-16' : 'md:pl-64'} ${isConfigurationView ? 'print:pl-0 print:transition-none' : ''}`}>
+        <header className={`sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 md:hidden ${isConfigurationView ? 'print:hidden' : ''}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-slate-900">
@@ -645,7 +646,7 @@ export function App() {
         </header>
 
         {isMobileMenuOpen && (
-          <div className="fixed inset-0 z-40 bg-slate-950/40 md:hidden">
+          <div className={`fixed inset-0 z-40 bg-slate-950/40 md:hidden ${isConfigurationView ? 'print:hidden' : ''}`}>
             <aside
               id="mobile-navigation-menu"
               className="flex h-full w-[min(20rem,88vw)] flex-col bg-white shadow-2xl"
@@ -661,9 +662,11 @@ export function App() {
           </div>
         )}
 
-        <main className="w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10">
-          <InstitutionalBanner role={role} adminEmail={adminEmail} session={session} />
-          <header className="mb-6">
+        <main className={`w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10 ${isConfigurationView ? 'print:w-full print:max-w-none print:px-0 print:py-0' : ''}`}>
+          <div className={isConfigurationView ? 'print:hidden' : ''}>
+            <InstitutionalBanner role={role} adminEmail={adminEmail} session={session} />
+          </div>
+          <header className={`mb-6 ${isConfigurationView ? 'print:hidden' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-cai-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cai-700">
                 Sistema SICOFS
@@ -683,7 +686,7 @@ export function App() {
           {gruposError && (
             <div
               role="alert"
-              className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+              className={`mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 ${isConfigurationView ? 'print:hidden' : ''}`}
             >
               {gruposError}
             </div>
@@ -856,7 +859,7 @@ export function App() {
           )}
 
           {activeView !== 'aprobaciones' && (
-          <footer className="mt-8 border-t border-slate-200 py-6 text-center">
+          <footer className={`mt-8 border-t border-slate-200 py-6 text-center ${isConfigurationView ? 'print:hidden' : ''}`}>
             <p className="text-sm font-semibold text-slate-700">Gobierno Autónomo Municipal de Montero</p>
             <p className="mt-1 text-xs text-slate-500">
               Montero · Santa Cruz · Bolivia · Secretaría Municipal de Salud
