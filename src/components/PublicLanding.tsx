@@ -262,7 +262,7 @@ export function PublicLanding({ onNavigate }: PublicLandingProps) {
           <div className="border-t border-white/15 pt-5 text-sm lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
             <p>Montero - Santa Cruz, Bolivia</p>
             <p className="mt-1 text-white/75">Gestión 2026</p>
-            <p className="mt-2 font-bold text-red-200">Información que construye salud</p>
+            <p className="mt-2 text-white/75">Soluciones informaticas LBC - Cel.:62108877</p>
           </div>
         </div>
       </footer>
