@@ -29,6 +29,7 @@ import type { Database } from './lib/database.types'
 import logoGam from './assets/logo gam.png'
 import logoSus from './assets/logo_SUS.png'
 import photoMontero from './assets/Montero.jpeg'
+import { PublicLanding } from './components/PublicLanding'
 
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
@@ -315,6 +316,10 @@ export function App() {
   const [operatorAccessToken, setOperatorAccessToken] = useState('')
   const [isGuestSession, setIsGuestSession] = useState(false)
   const [adminEmail, setAdminEmail] = useState('')
+  const [pathname, setPathname] = useState(() => {
+    const currentPath = window.location.pathname.replace(/\/+$/, '')
+    return currentPath || '/'
+  })
   const [isCheckingAccess, setIsCheckingAccess] = useState(true)
   const [adminAuthError, setAdminAuthError] = useState('')
   const [grupos, setGrupos] = useState<Grupo[]>([])
@@ -326,6 +331,22 @@ export function App() {
   const [gruposError, setGruposError] = useState('')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+
+  useEffect(() => {
+    function handlePopState() {
+      const nextPath = window.location.pathname.replace(/\/+$/, '') || '/'
+      setPathname(nextPath)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  function navigate(path: '/login' | '/app' | '/') {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path)
+    }
+    setPathname(path)
+  }
 
   useEffect(() => {
     function handleExpiredOperatorSession() {
@@ -359,6 +380,7 @@ export function App() {
             if (active) {
               localStorage.removeItem(SESSION_STORAGE_KEY)
               setAdminEmail(sessionData.session.user.email ?? 'Administrador')
+              if (window.location.pathname === '/login') navigate('/app')
             }
             return
           }
@@ -372,6 +394,7 @@ export function App() {
         if (active) {
           setOperatorAccessToken(storedOperatorToken)
           setSession({ ...restoredSession, accessToken: storedOperatorToken })
+          if (window.location.pathname === '/login') navigate('/app')
         }
       } catch (error) {
         if (active) {
@@ -455,6 +478,7 @@ export function App() {
     setActiveView('inicio')
     setAdminAuthError('')
     setSession(nextSession)
+    navigate('/app')
   }
 
   async function handleGuestAccess() {
@@ -488,6 +512,7 @@ export function App() {
       establecimientoNombre: 'Todos los establecimientos',
     })
     setActiveView('reportes')
+    navigate('/app')
   }
 
   function handleAdminIdentified(adminSession: CaiAdminSession) {
@@ -498,6 +523,7 @@ export function App() {
     setAdminAuthError('')
     setActiveView('inicio')
     setAdminEmail(adminSession.email)
+    navigate('/app')
   }
 
   async function handleLogout() {
@@ -534,6 +560,7 @@ export function App() {
     setSession(null)
     setIsMobileMenuOpen(false)
     setActiveView('inicio')
+    navigate('/login')
   }
 
   function handleGroupSelect(groupId: string) {
@@ -554,6 +581,10 @@ export function App() {
         <p className="text-sm text-slate-600">Validando acceso…</p>
       </main>
     )
+  }
+
+  if (pathname === '/') {
+    return <PublicLanding onNavigate={navigate} />
   }
 
   if (!adminEmail && !session) {
