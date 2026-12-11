@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react'
 import {
+  Activity,
   BarChart3,
+  Baby,
   Building2,
+  ClipboardCheck,
   HeartPulse,
   Menu,
+  PawPrint,
   ShieldCheck,
+  Smile,
+  Stethoscope,
   Target,
+  Users,
   UsersRound,
   X,
 } from 'lucide-react'
@@ -207,24 +214,45 @@ export function PublicLanding({ onNavigate }: PublicLandingProps) {
 
         <section id="indicadores" className="scroll-mt-24 py-20">
           <div className="mx-auto grid max-w-7xl items-stretch gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1fr] lg:px-8">
-            <div className="rounded-3xl bg-[#14532d] p-8 text-white sm:p-12">
-              <Target className="h-10 w-10 text-red-300" />
-              <h2 className="mt-6 text-3xl font-black sm:text-4xl">Información que fortalece las decisiones en salud</h2>
-              <p className="mt-5 max-w-xl leading-8 text-white/85">
-                El análisis sistemático de la información permite conocer la situación de salud, identificar necesidades, evaluar resultados y orientar acciones que contribuyan al fortalecimiento de los establecimientos y servicios de salud del municipio.
-              </p>
+            <div className="relative overflow-hidden rounded-3xl bg-[#14532d] p-8 text-white sm:p-12">
+              <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full border-[30px] border-white/5" />
+              <div className="absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-[#123d36]/40" />
+              <div className="relative flex h-full flex-col">
+                <Target className="h-10 w-10 text-red-300" />
+                <p className="mt-6 text-xs font-black uppercase tracking-[0.18em] text-red-200">Grupos a analizar</p>
+                <h2 className="mt-3 text-3xl font-black sm:text-4xl">Áreas programáticas de evaluación CAI</h2>
+                <p className="mt-5 max-w-xl leading-8 text-white/85">
+                  Estos grupos organizan el seguimiento de compromisos de gestión y coberturas en los establecimientos de salud de Montero, facilitando el análisis técnico y la toma de decisiones.
+                </p>
+                <div className="mt-auto flex items-center justify-between gap-4 pt-10">
+                  <p className="text-sm font-black text-white/90">Compromisos de Gestión</p>
+                  <span className="shrink-0 rounded-full bg-[#be1823] px-4 py-2 text-xs font-black text-white">8 Grupos</span>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               {[
-                ['Información confiable', 'Datos organizados y analizados para apoyar una gestión responsable.'],
-                ['Seguimiento de indicadores', 'Evaluación continua del comportamiento de las metas en salud.'],
-                ['Decisiones oportunas', 'Información útil para orientar acciones y prioridades municipales.'],
-              ].map(([title, text], index) => (
-                <article key={title} className="flex items-start gap-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-card">
-                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-black ${index === 1 ? 'bg-green-50 text-[#14532d]' : 'bg-red-50 text-[#be1823]'}`}>{index + 1}</span>
-                  <div>
-                    <h3 className="font-black text-[#14532d]">{title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
+                { number: '01', title: 'Menor de 5 años', subtitle: 'Crecimiento, desarrollo y vacunación infantil', icon: Baby },
+                { number: '02', title: 'Adolescentes', subtitle: 'Atención integral y prevención en juventud', icon: Users },
+                { number: '03', title: 'Salud Materna', subtitle: 'Control prenatal, parto institucional y puerperio', icon: HeartPulse },
+                { number: '04', title: 'Priorizados para la Gestión', subtitle: 'Metas estratégicas y trazadores municipales', icon: ClipboardCheck },
+                { number: '05', title: 'Epidemiología', subtitle: 'Vigilancia y control de enfermedades transmisibles', icon: Activity },
+                { number: '06', title: 'Odontología', subtitle: 'Salud bucal, prevención y productividad', icon: Smile },
+                { number: '07', title: 'Enfermedades No Transmisibles', subtitle: 'Detección y seguimiento de condiciones crónicas', icon: Stethoscope },
+                { number: '08', title: 'Zoonosis', subtitle: 'Prevención antirrábica y control animal', icon: PawPrint },
+              ].map(({ number, title, subtitle, icon: Icon }, index) => (
+                <article key={number} className="group flex items-start gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
+                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition duration-200 ${
+                    index % 2 === 0
+                      ? 'bg-red-50 text-[#be1823] group-hover:bg-[#be1823] group-hover:text-white'
+                      : 'bg-green-50 text-[#14532d] group-hover:bg-[#14532d] group-hover:text-white'
+                  }`}>
+                    <Icon size={22} strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black tracking-[0.12em] text-slate-400">{number}</p>
+                    <h3 className="mt-1 font-black text-[#14532d]">{title}</h3>
+                    <p className="mt-2 text-sm leading-5 text-slate-600">{subtitle}</p>
                   </div>
                 </article>
               ))}
