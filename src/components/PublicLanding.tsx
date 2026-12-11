@@ -162,8 +162,7 @@ export function PublicLanding({ onNavigate }: PublicLandingProps) {
               <p className="text-xs font-black uppercase tracking-[0.18em] text-[#be1823]">Espacio técnico institucional</p>
               <h2 className="mt-3 text-3xl font-black text-[#14532d] sm:text-4xl">¿Qué es el Comité de Análisis de Información?</h2>
               <p className="mt-6 text-base leading-8 text-slate-600">
-                El Comité de Análisis de Información (CAI) es un espacio técnico de análisis, evaluación y reflexión sobre la situación de salud del municipio. Permite revisar los indicadores, identificar avances y dificultades, evaluar resultados y generar información útil para orientar las decisiones y fortalecer la gestión en salud.
-              </p>
+                El CAI es un espacio de discusión, análisis de información e intercambio de opiniones sobre problemas relacionados con la situación de salud, sus determinantes y factores de riesgo de una población determinada. Sirve para la toma de acciones y soluciones a corto plazo y está vinculada a la planificación de mediano plazo, con la participación de actores clave del Gobierno Autónomo Municipal, de la Estructura Social en Salud y del Personal de Salud.              </p>
               <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                 {[
                   'Análisis y consolidación de información.',
