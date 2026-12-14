@@ -129,3 +129,15 @@ export function getProductivityLevel(rate: number | null): ProductivityLevel {
   if (roundedRate <= 0.75) return 'Bueno'
   return 'Muy bueno'
 }
+
+export function getDropoutEvaluationStatus(rate: number | null): 'ADECUADO' | 'SOBRE EL LÍMITE' | 'SIN DATOS' {
+  if (rate === null || !Number.isFinite(rate)) return 'SIN DATOS'
+  return rate >= 0 && rate < 5 ? 'ADECUADO' : 'SOBRE EL LÍMITE'
+}
+
+export function getCoverageEvaluationStatus(cumplimientoMeta: number | null): 'COLOR ROJO' | 'COLOR AMARILLO' | 'COLOR VERDE' | 'SIN META' {
+  if (cumplimientoMeta === null) return 'SIN META'
+  if (cumplimientoMeta <= 50) return 'COLOR ROJO'
+  if (cumplimientoMeta <= 80) return 'COLOR AMARILLO'
+  return 'COLOR VERDE'
+}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   BarChart3,
+  ClipboardCheck,
   ClipboardList,
   Home,
   LogOut,
@@ -34,13 +35,16 @@ import { PublicLanding } from './components/PublicLanding'
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
 type Establecimiento = Pick<Database['public']['Tables']['cai_establecimientos']['Row'], 'id' | 'nombre'>
-type ActiveView = 'inicio' | 'registro' | 'reportes' | 'matriz' | 'aprobaciones' | 'configuracion'
+type ActiveView = 'inicio' | 'registro' | 'reportes' | 'evaluacion' | 'matriz' | 'aprobaciones' | 'configuracion'
 type AppRole = 'administrador' | 'operador' | 'invitado'
 const CaiReportes = lazy(() =>
   import('./components/CaiReportes').then((module) => ({ default: module.CaiReportes })),
 )
 const CaiMatrizRevision = lazy(() =>
   import('./components/CaiMatrizRevision').then((module) => ({ default: module.CaiMatrizRevision })),
+)
+const CaiEvaluacionIndicador = lazy(() =>
+  import('./components/CaiEvaluacionIndicador').then((module) => ({ default: module.CaiEvaluacionIndicador })),
 )
 const ConfiguracionIndicadores = lazy(() =>
   import('./components/ConfiguracionIndicadores').then((module) => ({ default: module.ConfiguracionIndicadores })),
@@ -98,13 +102,14 @@ function Sidebar({
     { view: 'inicio', label: 'Inicio', icon: Home },
     { view: 'registro', label: 'Registro de Datos', icon: ClipboardList },
     { view: 'reportes', label: 'Reportes de Cobertura', icon: BarChart3 },
+    { view: 'evaluacion', label: 'Evaluación Indicador', icon: ClipboardCheck },
     { view: 'matriz', label: 'Matriz Mensual', icon: TableProperties },
     { view: 'aprobaciones', label: 'Aprobación de Operadores', icon: ShieldCheck },
     { view: 'configuracion', label: 'Configuración', icon: Settings },
   ]
   const links = allLinks.filter(({ view }) => {
     if (role === 'administrador') return true
-    if (role === 'operador') return view === 'inicio' || view === 'registro' || view === 'reportes'
+    if (role === 'operador') return view === 'inicio' || view === 'registro' || view === 'reportes' || view === 'evaluacion'
     return view === 'inicio' || view === 'reportes'
   })
 
@@ -621,6 +626,7 @@ export function App() {
     inicio: 'SISTEMA SICOFS · Gestión 2026',
     registro: 'Compromisos de Gestión CAI 2026',
     reportes: 'Reportes de Cobertura',
+    evaluacion: 'Evaluación Indicador',
     matriz: 'Matriz Mensual',
     aprobaciones: 'Aprobación de Operadores',
     configuracion: 'Configuración de indicadores',
@@ -629,6 +635,7 @@ export function App() {
     inicio: 'Comité de Análisis de Información · Gobierno Autónomo Municipal de Montero',
     registro: 'Registre la configuración anual y el avance mensual de los indicadores autorizados.',
     reportes: 'Analice la cobertura y el avance de los indicadores por establecimiento.',
+    evaluacion: 'Consulte y exporte la evaluación acumulada de los indicadores hasta el corte seleccionado.',
     matriz: 'Revise la información mensual consolidada de los establecimientos.',
     aprobaciones: 'Gestione las solicitudes de acceso de operadores.',
     configuracion: 'Active o desactive los indicadores que se mostrarán en los reportes de cobertura.',
@@ -813,6 +820,23 @@ export function App() {
                 gestion={2026}
                 operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
                 lockedEstablishmentId={role === 'operador' ? session?.establecimientoId : undefined}
+              />
+            </Suspense>
+          ) : activeView === 'evaluacion' && role !== 'invitado' ? (
+            <Suspense
+              fallback={
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+                  Cargando la evaluación de indicadores…
+                </div>
+              }
+            >
+              <CaiEvaluacionIndicador
+                gestion={2026}
+                role={role === 'administrador' ? 'administrador' : 'operador'}
+                operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
+                lockedEstablishmentId={role === 'operador' ? session?.establecimientoId : undefined}
+                establecimientosIniciales={establecimientos}
+                gruposIniciales={grupos}
               />
             </Suspense>
           ) : activeView === 'matriz' && role === 'administrador' ? (
