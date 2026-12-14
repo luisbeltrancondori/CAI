@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   BarChart3,
+  CircleHelp,
   ClipboardCheck,
   ClipboardList,
   Home,
@@ -31,6 +32,7 @@ import logoGam from './assets/logo gam.png'
 import logoSus from './assets/logo_SUS.png'
 import photoMontero from './assets/Montero.jpeg'
 import { PublicLanding } from './components/PublicLanding'
+import { CaiSoporteModal } from './components/CaiSoporteModal'
 
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
@@ -57,6 +59,7 @@ type SidebarProps = {
   session: CaiSession | null
   onSelectView: (view: ActiveView) => void
   onLogout: () => void
+  onOpenHelp: () => void
   isMobile?: boolean
   onCloseMobile?: () => void
   isCollapsed?: boolean
@@ -92,6 +95,7 @@ function Sidebar({
   adminEmail,
   onSelectView,
   onLogout,
+  onOpenHelp,
   session,
   isMobile = false,
   onCloseMobile,
@@ -234,6 +238,18 @@ function Sidebar({
               {!isCollapsed && <span>{label}</span>}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              onOpenHelp()
+              onCloseMobile?.()
+            }}
+            title={isCollapsed ? 'Centro de ayuda' : undefined}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-[#b91c1c]"
+          >
+            <CircleHelp size={19} aria-hidden="true" />
+            {!isCollapsed && <span>Centro de ayuda</span>}
+          </button>
         </div>
       </nav>
 
@@ -336,6 +352,7 @@ export function App() {
   const [gruposError, setGruposError] = useState('')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
 
   useEffect(() => {
     function handlePopState() {
@@ -618,6 +635,7 @@ export function App() {
     adminEmail,
     onSelectView: handleSelectView,
     onLogout: handleLogout,
+    onOpenHelp: () => setIsHelpOpen(true),
     session,
   }
   const role = navigationProps.role
@@ -926,6 +944,10 @@ export function App() {
           )}
         </main>
       </div>
+      <CaiSoporteModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+      />
     </div>
   )
 }
