@@ -76,6 +76,7 @@ export function ConfiguracionIndicadores() {
   }, [])
 
   const activeCount = indicadores.filter((indicador) => indicador.activo).length
+  const inactiveCount = indicadores.length - activeCount
   const normalizedSearch = search.trim().toLocaleLowerCase('es')
   const filteredGroups = useMemo(
     () =>
@@ -163,7 +164,10 @@ export function ConfiguracionIndicadores() {
   ]
 
   return (
-    <section className="space-y-5 print:space-y-3 print:text-black">
+    <section
+      className="space-y-5 print:space-y-3 print:text-black"
+      style={{ printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+    >
       <div className="rounded-2xl border border-slate-200 border-t-4 border-t-[#256C4C] bg-white p-5 shadow-sm sm:p-6 print:hidden">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -238,13 +242,14 @@ export function ConfiguracionIndicadores() {
       </div>
 
       <header className="hidden border-b-2 border-black pb-3 print:block print:break-inside-avoid">
-        <p className="text-xs font-bold uppercase tracking-wide">Gobierno Autónomo Municipal de Montero · CAI</p>
-        <h1 className="mt-1 text-xl font-bold">Planilla de configuración de indicadores</h1>
-        <p className="mt-1 text-sm">Comité de Análisis de Información · Gestión 2026</p>
+        <p className="text-xs font-bold uppercase tracking-wide">Gobierno Autónomo Municipal de Montero · Secretaría Municipal de Salud</p>
+        <h1 className="mt-1 text-xl font-bold">Configuración / Estado de Indicadores</h1>
+        <p className="mt-1 text-sm">Compromisos de Gestión CAI · Gestión 2026</p>
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
           <p><span className="font-semibold">Emisión:</span> <time>{issuedAt || '—'}</time></p>
           <p><span className="font-semibold">Indicadores:</span> {indicadores.length}</p>
-          <p><span className="font-semibold">Activos actuales:</span> {activeCount}</p>
+          <p><span className="font-semibold">Activos:</span> {activeCount}</p>
+          <p><span className="font-semibold">Inactivos:</span> {inactiveCount}</p>
           <p><span className="font-semibold">Alcance:</span> Catálogo completo</p>
         </div>
       </header>
@@ -343,16 +348,11 @@ export function ConfiguracionIndicadores() {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-black">
-                        <span className="whitespace-nowrap">
-                          Actual: <strong>{indicador.activo ? 'Activo' : 'Inactivo'}</strong>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
+                          {indicador.activo ? '☑' : '☐'} Activo
                         </span>
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          <span aria-hidden="true" className="h-4 w-4 border border-black" />
-                          Activar
-                        </span>
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                          <span aria-hidden="true" className="h-4 w-4 border border-black" />
-                          Desactivar
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
+                          {indicador.activo ? '☐' : '☑'} Inactivo
                         </span>
                       </div>
                     </li>

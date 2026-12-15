@@ -1342,7 +1342,7 @@ export function CaiReportes({
               ? isSrpDropout ? 'Índice de Deserción SRP' : 'Índice de Deserción 3ra Pentavalente'
               : isProductivityIndicator
                 ? 'Tasa actividades / consultas'
-                : '% Cobertura Promedio Red'
+                : '% Cobertura Municipal'
           }
           value={isDropoutIndicator
             ? formatPercentage(reporte.tasaDesercionInstitucional)
