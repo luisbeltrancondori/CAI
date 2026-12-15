@@ -9,6 +9,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Printer,
   Settings,
   ShieldCheck,
   TableProperties,
@@ -37,10 +38,13 @@ import { CaiSoporteModal } from './components/CaiSoporteModal'
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
 type Establecimiento = Pick<Database['public']['Tables']['cai_establecimientos']['Row'], 'id' | 'nombre'>
-type ActiveView = 'inicio' | 'registro' | 'reportes' | 'evaluacion' | 'matriz' | 'aprobaciones' | 'configuracion'
+type ActiveView = 'inicio' | 'registro' | 'reportes' | 'reporteImprimible' | 'evaluacion' | 'matriz' | 'aprobaciones' | 'configuracion'
 type AppRole = 'administrador' | 'operador' | 'invitado'
 const CaiReportes = lazy(() =>
   import('./components/CaiReportes').then((module) => ({ default: module.CaiReportes })),
+)
+const CaiReporteImprimible = lazy(() =>
+  import('./components/CaiReporteImprimible').then((module) => ({ default: module.CaiReporteImprimible })),
 )
 const CaiMatrizRevision = lazy(() =>
   import('./components/CaiMatrizRevision').then((module) => ({ default: module.CaiMatrizRevision })),
@@ -106,6 +110,7 @@ function Sidebar({
     { view: 'inicio', label: 'Inicio', icon: Home },
     { view: 'registro', label: 'Registro de Datos', icon: ClipboardList },
     { view: 'reportes', label: 'Reportes de Cobertura', icon: BarChart3 },
+    { view: 'reporteImprimible', label: 'Reporte Imprimible', icon: Printer },
     { view: 'evaluacion', label: 'Evaluación Indicador', icon: ClipboardCheck },
     { view: 'matriz', label: 'Matriz Mensual', icon: TableProperties },
     { view: 'aprobaciones', label: 'Aprobación de Operadores', icon: ShieldCheck },
@@ -591,7 +596,9 @@ export function App() {
 
   function handleSelectView(view: ActiveView) {
     const role: AppRole = adminEmail ? 'administrador' : isGuestSession ? 'invitado' : 'operador'
-    if (role !== 'administrador' && (view === 'matriz' || view === 'aprobaciones' || view === 'configuracion')) return
+    if (role !== 'administrador' && (
+      view === 'matriz' || view === 'aprobaciones' || view === 'configuracion' || view === 'reporteImprimible'
+    )) return
     if (role === 'invitado' && view === 'registro') return
     setActiveView(view)
     setIsMobileMenuOpen(false)
@@ -640,10 +647,12 @@ export function App() {
   }
   const role = navigationProps.role
   const isConfigurationView = activeView === 'configuracion'
+  const isPrintableView = activeView === 'reporteImprimible'
   const viewTitles: Record<ActiveView, string> = {
     inicio: 'SISTEMA SICOFS · Gestión 2026',
     registro: 'Compromisos de Gestión CAI 2026',
     reportes: 'Reportes de Cobertura',
+    reporteImprimible: 'Reporte Imprimible',
     evaluacion: 'Evaluación Indicador',
     matriz: 'Matriz Mensual',
     aprobaciones: 'Aprobación de Operadores',
@@ -653,6 +662,7 @@ export function App() {
     inicio: 'Comité de Análisis de Información · Gobierno Autónomo Municipal de Montero',
     registro: 'Registre la configuración anual y el avance mensual de los indicadores autorizados.',
     reportes: 'Analice la cobertura y el avance de los indicadores por establecimiento.',
+    reporteImprimible: 'Genere reportes imprimibles independientes para los indicadores activos.',
     evaluacion: 'Consulte y exporte la evaluación acumulada de los indicadores hasta el corte seleccionado.',
     matriz: 'Revise la información mensual consolidada de los establecimientos.',
     aprobaciones: 'Gestione las solicitudes de acceso de operadores.',
@@ -665,8 +675,8 @@ export function App() {
       : undefined
 
   return (
-    <div className={`min-h-screen bg-[#f8fafc] ${isConfigurationView ? 'print:min-h-0 print:bg-white' : ''}`}>
-      <div className={`hidden md:block ${isConfigurationView ? 'print:hidden' : ''}`}>
+    <div className={`min-h-screen bg-[#f8fafc] ${isConfigurationView || isPrintableView ? 'print:min-h-0 print:bg-white' : ''} ${isPrintableView ? 'printable-view' : ''}`}>
+      <div className={`hidden md:block ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}>
         <Sidebar
           {...navigationProps}
           isCollapsed={isSidebarCollapsed}
@@ -674,8 +684,8 @@ export function App() {
         />
       </div>
 
-      <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-16' : 'md:pl-64'} ${isConfigurationView ? 'print:pl-0 print:transition-none' : ''}`}>
-        <header className={`sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 md:hidden ${isConfigurationView ? 'print:hidden' : ''}`}>
+      <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'md:pl-16' : 'md:pl-64'} ${isConfigurationView || isPrintableView ? 'print:pl-0 print:transition-none' : ''}`}>
+        <header className={`sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6 md:hidden ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-slate-900">
@@ -702,7 +712,7 @@ export function App() {
         </header>
 
         {isMobileMenuOpen && (
-          <div className={`fixed inset-0 z-40 bg-slate-950/40 md:hidden ${isConfigurationView ? 'print:hidden' : ''}`}>
+          <div className={`fixed inset-0 z-40 bg-slate-950/40 md:hidden ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}>
             <aside
               id="mobile-navigation-menu"
               className="flex h-full w-[min(20rem,88vw)] flex-col bg-white shadow-2xl"
@@ -718,11 +728,11 @@ export function App() {
           </div>
         )}
 
-        <main className={`w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10 ${isConfigurationView ? 'print:w-full print:max-w-none print:px-0 print:py-0' : ''}`}>
-          <div className={isConfigurationView ? 'print:hidden' : ''}>
+        <main className={`w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10 ${isConfigurationView || isPrintableView ? 'print:w-full print:max-w-none print:px-0 print:py-0' : ''}`}>
+          <div className={isConfigurationView || isPrintableView ? 'print:hidden' : ''}>
             <InstitutionalBanner role={role} adminEmail={adminEmail} session={session} />
           </div>
-          <header className={`mb-6 ${isConfigurationView ? 'print:hidden' : ''}`}>
+          <header className={`mb-6 ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-cai-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cai-700">
                 Sistema SICOFS
@@ -742,7 +752,7 @@ export function App() {
           {gruposError && (
             <div
               role="alert"
-              className={`mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 ${isConfigurationView ? 'print:hidden' : ''}`}
+              className={`mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}
             >
               {gruposError}
             </div>
@@ -840,6 +850,16 @@ export function App() {
                 lockedEstablishmentId={role === 'operador' ? session?.establecimientoId : undefined}
               />
             </Suspense>
+          ) : activeView === 'reporteImprimible' && role === 'administrador' ? (
+            <Suspense
+              fallback={
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm print:hidden">
+                  Cargando el reporte imprimible…
+                </div>
+              }
+            >
+              <CaiReporteImprimible gestion={2026} />
+            </Suspense>
           ) : activeView === 'evaluacion' && role !== 'invitado' ? (
             <Suspense
               fallback={
@@ -932,7 +952,7 @@ export function App() {
           )}
 
           {activeView !== 'aprobaciones' && (
-          <footer className={`mt-8 border-t border-slate-200 py-6 text-center ${isConfigurationView ? 'print:hidden' : ''}`}>
+          <footer className={`mt-8 border-t border-slate-200 py-6 text-center ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}>
             <p className="text-sm font-semibold text-slate-700">Gobierno Autónomo Municipal de Montero</p>
             <p className="mt-1 text-xs text-slate-500">
               Montero · Santa Cruz · Bolivia · Secretaría Municipal de Salud
@@ -944,10 +964,12 @@ export function App() {
           )}
         </main>
       </div>
-      <CaiSoporteModal
-        isOpen={isHelpOpen}
-        onClose={() => setIsHelpOpen(false)}
-      />
+      <div className={isPrintableView ? 'print:hidden' : ''}>
+        <CaiSoporteModal
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+        />
+      </div>
     </div>
   )
 }

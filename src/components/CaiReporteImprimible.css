@@ -1,0 +1,530 @@
+.cai-print-page {
+  color: #0f172a;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cai-print-controls {
+  margin-bottom: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 8%);
+}
+
+.cai-print-controls-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.cai-print-controls-heading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.cai-print-controls-heading p,
+.cai-print-feedback {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.cai-print-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.cai-print-filters label {
+  display: grid;
+  gap: 0.4rem;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cai-print-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #14532d;
+  padding: 0.7rem 1rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cai-print-button:hover:not(:disabled) {
+  background: #123d36;
+}
+
+.cai-print-button:disabled {
+  cursor: not-allowed;
+  background: #94a3b8;
+}
+
+.cai-print-feedback {
+  margin-top: 0.9rem;
+}
+
+.cai-print-error {
+  margin: 0.9rem 0 0;
+  border: 1px solid #fecaca;
+  border-radius: 0.65rem;
+  background: #fef2f2;
+  padding: 0.7rem 0.9rem;
+  color: #991b1b;
+  font-size: 0.875rem;
+}
+
+.cai-print-indicator {
+  margin-bottom: 1.5rem;
+  border: 1px solid #cbd5e1;
+  border-top: 4px solid #14532d;
+  border-radius: 0.85rem;
+  background: #fff;
+  padding: 1.1rem;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 8%);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cai-print-institutional-heading {
+  display: grid;
+  grid-template-columns: minmax(2.5rem, auto) 1fr minmax(2.5rem, auto);
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.375rem 0;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cai-print-institutional-logo {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cai-print-institutional-copy {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  color: #123d36;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cai-print-institutional-copy strong {
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.cai-print-sus-logo {
+  justify-self: end;
+}
+
+.cai-print-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid #dbe4e0;
+  padding-bottom: 0.5rem;
+}
+
+.cai-print-heading h2 {
+  margin: 0;
+  color: #123d36;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.cai-print-heading p {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.76rem;
+}
+
+.cai-print-brand {
+  flex: none;
+  color: #14532d;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.cai-print-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.cai-print-kpi {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+
+.cai-print-kpi h3 {
+  margin: 0;
+  min-height: 2.4em;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cai-print-kpi > strong {
+  display: block;
+  margin-top: 0.3rem;
+  overflow: hidden;
+  color: #123d36;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cai-print-kpi small {
+  display: block;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 0.55rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+}
+
+.cai-print-kpi .cai-print-breakdown {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 0.2rem;
+}
+
+.cai-print-rating > strong {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+}
+
+.cai-print-rating > strong i {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: none;
+  border-radius: 999px;
+}
+
+.cai-print-chart {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 0.6rem;
+}
+
+.cai-print-chart-canvas {
+  width: 100%;
+  max-width: none;
+  height: 260px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.cai-print-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.cai-print-section-heading h3 {
+  margin: 0;
+  color: #123d36;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.cai-print-section-heading > span {
+  color: #64748b;
+  font-size: 0.57rem;
+}
+
+.cai-print-chart .recharts-wrapper {
+  font-size: 0.6rem;
+}
+
+.cai-print-empty {
+  display: flex;
+  height: calc(100% - 1rem);
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.cai-print-table-section {
+  margin-top: 0.2rem;
+}
+
+.cai-print-table {
+  width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+  margin-top: 0.2rem;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 0.57rem;
+  line-height: 1.15;
+}
+
+.cai-print-table th,
+.cai-print-table td {
+  border: 1px solid #dbe4e0;
+  padding: 0.2rem 0.25rem;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.cai-print-table thead th {
+  background: #123d36;
+  color: #fff;
+  font-size: 0.52rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cai-print-table tbody th {
+  color: #123d36;
+  font-weight: 700;
+  text-align: left;
+}
+
+.cai-print-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.cai-print-empty-cell {
+  padding: 1rem !important;
+  color: #64748b;
+  text-align: center !important;
+}
+
+@media (max-width: 800px) {
+  .cai-print-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cai-print-heading p {
+    line-height: 1.6;
+  }
+  .cai-print-table-section {
+    overflow-x: auto;
+  }
+  .cai-print-table {
+    min-width: 900px;
+  }
+}
+
+@media print {
+  .cai-print-controls,
+  .cai-print-page > :not(.cai-print-indicator) {
+    display: none !important;
+  }
+
+  .cai-print-page {
+    width: 100%;
+    color: #111827;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .cai-print-indicator {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-height: 263mm;
+    margin: 0;
+    border: 0;
+    border-top: 2px solid #14532d;
+    border-radius: 0;
+    padding: 1mm 0 0;
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cai-print-indicator:not(.cai-print-last) {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .cai-print-heading {
+    gap: 1.5mm;
+    padding-bottom: 1mm;
+  }
+
+  .cai-print-institutional-heading {
+    grid-template-columns: 8mm minmax(0, 1fr) 8mm;
+    gap: 1.5mm;
+    margin-bottom: 1mm;
+    padding: 0.8mm 0;
+    border-bottom-color: #e2e8f0;
+  }
+
+  .cai-print-institutional-logo {
+    width: 8mm;
+    height: 8mm;
+  }
+
+  .cai-print-institutional-copy {
+    gap: 0.3mm;
+    font-size: 6.5pt;
+  }
+
+  .cai-print-institutional-copy strong {
+    font-size: 7pt;
+  }
+
+  .cai-print-heading h2 {
+    font-size: 11pt;
+  }
+
+  .cai-print-heading p {
+    margin-top: 0.7mm;
+    font-size: 6.5pt;
+  }
+
+  .cai-print-brand {
+    font-size: 7pt;
+  }
+
+  .cai-print-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1mm;
+    margin-top: 1mm;
+  }
+
+  .cai-print-kpi {
+    min-width: 0;
+    border-radius: 1mm;
+    padding: 1mm;
+  }
+
+  .cai-print-kpi h3 {
+    min-height: 2.4em;
+    font-size: 6.5pt;
+  }
+
+  .cai-print-kpi > strong {
+    margin-top: 0.7mm;
+    font-size: 10pt;
+    font-weight: 900;
+  }
+
+  .cai-print-kpi small {
+    margin-top: 0.7mm;
+    font-size: 5.5pt;
+  }
+
+  .cai-print-kpi .cai-print-breakdown {
+    padding-top: 0.7mm;
+  }
+
+  .cai-print-rating > strong {
+    font-size: 8pt;
+  }
+
+  .cai-print-chart {
+    width: 100%;
+    max-width: none;
+    margin-top: 1.5mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cai-print-chart-canvas {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 215px;
+    margin-top: 0;
+    overflow: visible;
+  }
+
+  .cai-print-section-heading {
+    margin-bottom: 0.5mm;
+  }
+
+  .cai-print-section-heading h3 {
+    font-size: 8pt;
+  }
+
+  .cai-print-section-heading > span {
+    font-size: 6pt;
+  }
+
+  .cai-print-table-section {
+    margin-top: 1mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cai-print-table {
+    margin-top: 0.5mm;
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+    font-size: 8px;
+    line-height: 1.15;
+  }
+
+  .cai-print-table th,
+  .cai-print-table td {
+    padding: 2px 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .cai-print-table thead th {
+    font-size: 8px;
+  }
+
+  .cai-print-empty {
+    font-size: 7pt;
+  }
+
+  .cai-print-table thead {
+    display: table-header-group;
+  }
+
+  .cai-print-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
