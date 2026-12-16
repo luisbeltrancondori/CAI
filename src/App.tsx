@@ -368,6 +368,10 @@ export function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  useEffect(() => {
+    if (activeView === 'reportes') window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [activeView])
+
   function navigate(path: '/login' | '/app' | '/') {
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path)

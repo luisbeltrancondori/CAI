@@ -114,6 +114,16 @@ const MESES = [
   'Diciembre',
 ]
 
+const ESTABLISHMENT_AXIS_LABELS: Record<string, { mobile: string; compact: string[] }> = {
+  'ERNESTO CHE GUEVARA': { mobile: 'ERN. CHE', compact: ['ERNESTO', 'CHE GUEVARA'] },
+  'HUGO CASSAL BARBA': { mobile: 'HUGO C.', compact: ['HUGO CASSAL', 'BARBA'] },
+  'JUANA AZURDUY DE PADILLA': { mobile: 'JUANA A.', compact: ['JUANA AZURDUY', 'DE PADILLA'] },
+  'LA SAGRADA FAMILIA': { mobile: 'SAGRADA', compact: ['LA SAGRADA', 'FAMILIA'] },
+  'NARANJAL DON BOSCO': { mobile: 'NARANJAL', compact: ['NARANJAL', 'DON BOSCO'] },
+  'SAN MARTÍN DE PORRES': { mobile: 'S. MARTÍN', compact: ['SAN MARTÍN', 'DE PORRES'] },
+  'VILLA COPACABANA': { mobile: 'V. COPAC.', compact: ['VILLA', 'COPACABANA'] },
+}
+
 const selectClassName =
   'block w-full rounded-xl border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm focus:border-cai-600 focus:ring-cai-600'
 
@@ -163,6 +173,56 @@ function asPercentage(value: number): number {
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 }).format(value)
+}
+
+type AxisDisplayMode = 'mobile' | 'compact' | 'desktop'
+
+function CustomXAxisTick({
+  x,
+  y,
+  payload,
+  fill,
+  fontSize,
+  className,
+  mode,
+}: {
+  x?: number
+  y?: number
+  payload?: { value?: unknown }
+  fill?: string
+  fontSize?: number
+  className?: string
+  mode: AxisDisplayMode
+}) {
+  const value = typeof payload?.value === 'string' ? payload.value : ''
+  const normalizedName = value.trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-BO')
+  const knownLabels = ESTABLISHMENT_AXIS_LABELS[normalizedName]
+  const mobileLabel = knownLabels?.mobile ?? value.trim().split(/\s+/)[0] ?? value
+  const compactLines = knownLabels?.compact ?? [value]
+
+  return (
+    <g transform={`translate(${x ?? 0}, ${y ?? 0})`} className={className}>
+      {mode === 'mobile' ? (
+        <text
+          transform="rotate(-45)"
+          dy={8}
+          textAnchor="end"
+          fill={fill}
+          fontSize={fontSize}
+        >
+          {mobileLabel}
+        </text>
+      ) : (
+        <text textAnchor="middle" fill={fill} fontSize={fontSize}>
+          {compactLines.map((line, index) => (
+            <tspan key={`${line}-${index}`} x={0} dy={index === 0 ? 8 : 20}>
+              {line}
+            </tspan>
+          ))}
+        </text>
+      )}
+    </g>
+  )
 }
 
 function formatPercentage(value: number | null): string {
@@ -334,12 +394,14 @@ function MetricCard({
   detail,
   accent,
   breakdown,
+  isCompactViewport,
 }: {
   icon: LucideIcon
   label: string
   value: string
   detail: string
   accent: string
+  isCompactViewport: boolean
   breakdown?: {
     firstLabel: string
     firstValue: number
@@ -352,11 +414,15 @@ function MetricCard({
   const Icon = icon
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article
+      className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${
+        isCompactViewport ? 'p-3' : 'p-5'
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
+          <p className={`${isCompactViewport ? 'mt-2' : 'mt-3'} text-2xl font-bold tracking-tight text-slate-900`}>{value}</p>
           <p className="mt-1 text-xs text-slate-500">{detail}</p>
         </div>
         <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${accent}`} aria-hidden="true">
@@ -364,7 +430,7 @@ function MetricCard({
         </span>
       </div>
       {breakdown && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3">
+        <div className={`${isCompactViewport ? 'mt-2 pt-2' : 'mt-4 pt-3'} flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100`}>
           <span className="inline-flex items-center gap-2 text-xs">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
             <span className="text-slate-500">{breakdown.firstLabel}</span>
@@ -396,6 +462,8 @@ export function CaiReportes({
   lockedEstablishmentId,
 }: CaiReportesProps) {
   const [isSmallScreen, setIsSmallScreen] = useState(false)
+  const [isMobileViewport, setIsMobileViewport] = useState(false)
+  const [isCompactViewport, setIsCompactViewport] = useState(false)
   const [establecimientos, setEstablecimientos] = useState<Establecimiento[]>([])
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [indicadores, setIndicadores] = useState<Indicador[]>([])
@@ -415,11 +483,23 @@ export function CaiReportes({
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
 
-    const mediaQuery = window.matchMedia('(max-width: 639px)')
-    const updateScreenSize = () => setIsSmallScreen(mediaQuery.matches)
+    const smallScreenQuery = window.matchMedia('(max-width: 639px)')
+    const mobileViewportQuery = window.matchMedia('(max-width: 767px)')
+    const compactViewportQuery = window.matchMedia('(max-width: 1399px)')
+    const updateScreenSize = () => {
+      setIsSmallScreen(smallScreenQuery.matches)
+      setIsMobileViewport(mobileViewportQuery.matches)
+      setIsCompactViewport(compactViewportQuery.matches)
+    }
     updateScreenSize()
-    mediaQuery.addEventListener('change', updateScreenSize)
-    return () => mediaQuery.removeEventListener('change', updateScreenSize)
+    smallScreenQuery.addEventListener('change', updateScreenSize)
+    mobileViewportQuery.addEventListener('change', updateScreenSize)
+    compactViewportQuery.addEventListener('change', updateScreenSize)
+    return () => {
+      smallScreenQuery.removeEventListener('change', updateScreenSize)
+      mobileViewportQuery.removeEventListener('change', updateScreenSize)
+      compactViewportQuery.removeEventListener('change', updateScreenSize)
+    }
   }, [])
 
   useEffect(() => {
@@ -1188,11 +1268,21 @@ export function CaiReportes({
     : isProductivityIndicator
       ? getProductivitySemaforo(reporte.tasaProductividadInstitucional)
       : getEstadoSemaforo(reporte.cumplimientoMetaInstitucional)
+  const isStackedCoverageChart = !isDropoutIndicator && !isProductivityIndicator
+  const axisDisplayMode: AxisDisplayMode = isMobileViewport
+    ? 'mobile'
+    : isCompactViewport
+      ? 'compact'
+      : 'desktop'
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <div className={isCompactViewport ? 'space-y-4' : 'space-y-6'}>
+      <section
+        className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${
+          isCompactViewport ? 'p-4' : 'p-5 sm:p-6'
+        }`}
+      >
+        <div className={`${isCompactViewport ? 'mb-3 gap-3' : 'mb-5 gap-4'} flex flex-wrap items-end justify-between`}>
           <div>
             <h2 className="text-lg font-bold text-slate-900">Filtros de reporte</h2>
             <p className="mt-1 text-sm text-slate-500">Los indicadores se actualizan al cambiar los filtros.</p>
@@ -1208,7 +1298,7 @@ export function CaiReportes({
           </button>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={`grid sm:grid-cols-2 xl:grid-cols-4 ${isCompactViewport ? 'gap-3' : 'gap-4'}`}>
           <label className="block text-xs font-semibold text-slate-600">
             Establecimiento de Salud
             <select
@@ -1278,7 +1368,7 @@ export function CaiReportes({
           </label>
         </div>
         {hasRequiredSelection && selectedIndicator && (
-          <p className="mt-4 text-center text-sm font-bold uppercase text-slate-700" style={{ color: '#2F6B3F' }}>
+          <p className={`${isCompactViewport ? 'mt-3' : 'mt-4'} text-center text-sm font-bold uppercase text-slate-700`} style={{ color: '#2F6B3F' }}>
             Indicador filtrado: {selectedIndicator.numero_indicador}. {selectedIndicator.descripcion}
           </p>
         )}
@@ -1298,8 +1388,9 @@ export function CaiReportes({
       )}
 
       {selectedIndicator && (
-      <section aria-label="Indicadores clave" className="grid w-full grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <section aria-label="Indicadores clave" className={`grid w-full grid-cols-1 md:grid-cols-3 lg:grid-cols-5 ${isCompactViewport ? 'gap-3' : 'gap-4'}`}>
         <MetricCard
+          isCompactViewport={isCompactViewport}
           icon={Users}
           label={
             isDropoutIndicator
@@ -1319,6 +1410,7 @@ export function CaiReportes({
           accent="bg-sky-50"
         />
         <MetricCard
+          isCompactViewport={isCompactViewport}
           icon={CircleCheck}
           label={
             isDropoutIndicator
@@ -1336,6 +1428,7 @@ export function CaiReportes({
           accent="bg-emerald-50 text-emerald-700"
         />
         <MetricCard
+          isCompactViewport={isCompactViewport}
           icon={Activity}
           label={
             isDropoutIndicator
@@ -1381,6 +1474,7 @@ export function CaiReportes({
           }}
         />
         <MetricCard
+          isCompactViewport={isCompactViewport}
           icon={Target}
           label={
             isDropoutIndicator
@@ -1403,7 +1497,7 @@ export function CaiReportes({
           }
           accent="bg-amber-50 text-amber-700"
         />
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <article className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${isCompactViewport ? 'p-3' : 'p-5'}`}>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             {isDropoutIndicator
               ? `Evaluación de ${dropoutName}`
@@ -1411,14 +1505,14 @@ export function CaiReportes({
                 ? 'Calificación de Productividad'
                 : 'Calificación de Cobertura'}
           </p>
-          <div className="mt-3 flex items-center gap-3">
+          <div className={`${isCompactViewport ? 'mt-2' : 'mt-3'} flex items-center gap-3`}>
             <span
               aria-label={semaforoInstitucional.shortLabel}
               className={`h-5 w-5 shrink-0 rounded-full ring-4 ring-slate-100 ${semaforoInstitucional.dotClass}`}
             />
             <p className="text-lg font-bold leading-tight text-slate-900">{semaforoInstitucional.label}</p>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className={`${isCompactViewport ? 'mt-1' : 'mt-2'} text-xs text-slate-500`}>
             {isDropoutIndicator
               ? 'Meta: índice menor al 5%'
               : isProductivityIndicator
@@ -1436,8 +1530,20 @@ export function CaiReportes({
       </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <section
+        className={`w-full max-w-full min-w-0 rounded-2xl border border-slate-200 bg-white shadow-sm ${
+          isSmallScreen ? 'overflow-hidden' : 'overflow-visible'
+        } ${
+          isCompactViewport ? 'p-4' : 'p-5 sm:p-6'
+        }`}
+      >
+        <div
+          className={`${
+            isSmallScreen && isStackedCoverageChart
+              ? 'mb-3 flex-col items-start gap-2'
+              : `${isCompactViewport ? 'mb-3' : 'mb-4'} flex-row flex-wrap items-start justify-between gap-3`
+          } flex`}
+        >
           <div>
             <h2 className="text-lg font-bold text-slate-900">
               {isDropoutIndicator
@@ -1469,25 +1575,37 @@ export function CaiReportes({
             No hay establecimientos para mostrar con los filtros seleccionados.
           </div>
         ) : (
-          <div className="h-[470px] w-full min-w-0 overflow-hidden sm:h-[420px] lg:h-[480px]">
+          <div
+            className={`w-full max-w-full min-w-0 ${
+              axisDisplayMode === 'desktop' ? 'overflow-hidden' : 'overflow-visible'
+            } ${
+              axisDisplayMode === 'mobile'
+                ? 'h-[360px]'
+                : axisDisplayMode === 'compact'
+                  ? 'h-[390px]'
+                  : 'h-[470px] sm:h-[420px] lg:h-[480px]'
+            }`}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
                 margin={{
-                  top: 30,
-                  right: isSmallScreen
-                    ? isProductivityIndicator
-                      ? 100
-                      : isDropoutIndicator
-                        ? 72
-                        : 72
-                    : isProductivityIndicator
-                      ? 190
-                      : isDropoutIndicator
-                        ? 48
-                        : 100,
-                  left: 4,
-                  bottom: isSmallScreen ? 110 : 70,
+                  top: isSmallScreen && isStackedCoverageChart ? 58 : 30,
+                  right: isSmallScreen && isStackedCoverageChart
+                    ? 12
+                    : isSmallScreen
+                      ? isProductivityIndicator
+                        ? 100
+                        : isDropoutIndicator
+                          ? 72
+                          : 72
+                      : isProductivityIndicator
+                        ? 190
+                        : isDropoutIndicator
+                          ? 48
+                          : 100,
+                  left: isSmallScreen && isStackedCoverageChart ? -12 : 4,
+                  bottom: axisDisplayMode === 'mobile' ? 64 : axisDisplayMode === 'compact' ? 60 : 70,
                 }}
                 barCategoryGap="28%"
               >
@@ -1495,10 +1613,18 @@ export function CaiReportes({
                 <XAxis
                   dataKey="nombre"
                   interval={0}
-                  angle={isSmallScreen ? -40 : 0}
-                  textAnchor={isSmallScreen ? 'end' : 'middle'}
-                  height={isSmallScreen ? 100 : 85}
-                  tick={{ fill: '#475569', fontSize: isSmallScreen ? 10 : 11 }}
+                  angle={0}
+                  textAnchor="middle"
+                  height={axisDisplayMode === 'mobile' ? 78 : axisDisplayMode === 'compact' ? 60 : 85}
+                  tick={
+                    axisDisplayMode === 'desktop'
+                      ? { fill: '#475569', fontSize: 11 }
+                      : <CustomXAxisTick
+                          mode={axisDisplayMode}
+                          fill="#475569"
+                          fontSize={axisDisplayMode === 'mobile' ? 10 : 10.5}
+                        />
+                  }
                   axisLine={{ stroke: '#cbd5e1' }}
                   tickLine={false}
                 />
@@ -1615,9 +1741,13 @@ export function CaiReportes({
                   cursor={{ fill: '#f1f5f9', opacity: 0.65 }}
                 />
                 <Legend
-                  align="right"
+                  align={isSmallScreen && isStackedCoverageChart ? 'center' : 'right'}
                   verticalAlign="top"
-                  wrapperStyle={{ paddingBottom: 16, fontSize: 12 }}
+                  layout={isSmallScreen && isStackedCoverageChart ? 'vertical' : 'horizontal'}
+                  wrapperStyle={{
+                    paddingBottom: isSmallScreen && isStackedCoverageChart ? 4 : 16,
+                    fontSize: isSmallScreen && isStackedCoverageChart ? 11 : 12,
+                  }}
                 />
                 {reporte.metaInstitucional !== null && (
                   <ReferenceLine
@@ -1631,8 +1761,8 @@ export function CaiReportes({
                         : `Meta: ${formatPercentage(reporte.metaInstitucional)}`,
                       fill: '#dc2626',
                       fontSize: 11,
-                      position: 'right',
-                      offset: 12,
+                      position: isSmallScreen && isStackedCoverageChart ? 'insideTopRight' : 'right',
+                      offset: isSmallScreen && isStackedCoverageChart ? 4 : 12,
                     }}
                   />
                 )}
