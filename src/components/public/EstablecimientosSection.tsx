@@ -5,18 +5,18 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { Building2, Clock3, ExternalLink, MapPin, Phone, X } from 'lucide-react'
-import cheGuevaraPhoto from '../../assets/Che Guevara.jpg'
-import divinoNinoPhoto from '../../assets/Divino Niño.jpg'
-import alfonsoGumucioPhoto from '../../assets/Hospital Alfonso Gumucio Reyes.jpg'
-import hugoCassalPhoto from '../../assets/Hugo Cassal.jpg'
-import juanaAzurduyPhoto from '../../assets/Juana Azurduy.jpg'
+import cheGuevaraPhoto from '../../assets/CGuevara.jpg'
+import divinoNinoPhoto from '../../assets/DivinoNino.jpg'
+import alfonsoGumucioPhoto from '../../assets/HAlfonso.jpg'
+import hugoCassalPhoto from '../../assets/HCassal.jpg'
+import juanaAzurduyPhoto from '../../assets/JAzurduy.jpg'
 import naicoPhoto from '../../assets/Naico.jpg'
-import naranjalDonBoscoPhoto from '../../assets/Naranjal Don Bosco.jpg'
+import naranjalDonBoscoPhoto from '../../assets/NBosco.JPG'
 import rehabilitacionPhoto from '../../assets/Rehabilitacion.jpeg'
-import reneBalderasPhoto from '../../assets/Hospital Rene Balderas.jpg'
-import sagradaFamiliaPhoto from '../../assets/Sagrada Familia.jpg'
-import sanMartinPhoto from '../../assets/San Martin de Porrez.jpg'
-import villaCopacabanaPhoto from '../../assets/Villa Copacabana.jpg'
+import reneBalderasPhoto from '../../assets/HBalderas.jpg'
+import sagradaFamiliaPhoto from '../../assets/SFamilia.jpg'
+import sanMartinPhoto from '../../assets/SMPorrez.jpg'
+import villaCopacabanaPhoto from '../../assets/VCopacabana.JPG'
 import { getSupabaseClient } from '../../lib/supabaseClient'
 import type { Database } from '../../lib/database.types'
 
@@ -48,6 +48,7 @@ const localPhotos: Record<string, string> = {
   NAICO: naicoPhoto,
   'NARANJAL DON BOSCO': naranjalDonBoscoPhoto,
   'CENTRO DE REHABILITACION Y HABILITACION BIOPSICOSOCIAL': rehabilitacionPhoto,
+  BIOPSICOSOCIAL: rehabilitacionPhoto,
   REHABILITACION: rehabilitacionPhoto,
   'RENE BALDERAS': reneBalderasPhoto,
   'HOSPITAL RENE BALDERAS': reneBalderasPhoto,
@@ -58,17 +59,28 @@ const localPhotos: Record<string, string> = {
 
 function normalizeEstablecimientoName(nombre: string): string {
   return nombre
+    .replace(/Ñ/g, 'N')
+    .replace(/ñ/g, 'N')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
-    .replace(/^\s*(?:C\.?\s*S\.?|HOSPITAL|CENTRO\s+DE(?:\s+SALUD)?)\s*/, '')
+    .replace(
+      /^\s*(?:C\.?\s*S\.?|HOSPITAL|CENTRO\s+DE\s+SALUD|CENTRO\s+DE\s+REHABILITACION\s+Y\s+HABILITACION\s+BIOPSICOSOCIAL)\s*/,
+      '',
+    )
     .replace(/[^A-Z0-9]+/g, ' ')
     .trim()
 }
 
 function getLocalPhoto(nombre: string): string | undefined {
   const normalizedName = normalizeEstablecimientoName(nombre)
-  const match = Object.entries(localPhotos).find(([key]) => normalizedName.includes(key))
+  const unaccentedUpperName = nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+  const match = Object.entries(localPhotos).find(
+    ([key]) => normalizedName.includes(key) || unaccentedUpperName.includes(key),
+  )
   return match?.[1]
 }
 
