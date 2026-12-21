@@ -23,6 +23,7 @@ import photo1 from '../assets/Foto1.jpg'
 import photo2 from '../assets/Foto2.jpg'
 import photo3 from '../assets/Foto3.jpg'
 import photo4 from '../assets/Foto4.jpg'
+import { EstablecimientosSection } from './public/EstablecimientosSection'
 
 type PublicLandingProps = {
   onNavigate: (path: '/login' | '/app') => void
@@ -69,15 +70,16 @@ export function PublicLanding({ onNavigate }: PublicLandingProps) {
             </span>
           </button>
 
-          <nav aria-label="Navegación principal" className="hidden items-center gap-5 lg:flex">
+          <nav aria-label="Navegación principal" className="hidden items-center gap-3 lg:flex xl:gap-5">
             {[
               ['inicio', 'Inicio'],
               ['cai', 'Acerca del CAI'],
               ['actividades', 'Actividades'],
               ['indicadores', 'Indicadores'],
+              ['establecimientos', 'Establecimientos'],
               ['documentacion', 'Documentación'],
             ].map(([id, label]) => (
-              <button key={id} type="button" onClick={() => scrollToSection(id)} className="text-sm font-semibold text-slate-700 transition hover:text-[#be1823]">
+              <button key={id} type="button" onClick={() => scrollToSection(id)} className="text-xs font-semibold text-slate-700 transition hover:text-[#be1823] xl:text-sm">
                 {label}
               </button>
             ))}
@@ -99,6 +101,7 @@ export function PublicLanding({ onNavigate }: PublicLandingProps) {
                 ['cai', 'Acerca del CAI'],
                 ['actividades', 'Actividades'],
                 ['indicadores', 'Indicadores'],
+                ['establecimientos', 'Establecimientos'],
                 ['documentacion', 'Documentación'],
               ].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => scrollToSection(id)} className="rounded-lg px-3 py-3 text-left text-sm font-semibold text-slate-700 hover:bg-green-50">
@@ -259,6 +262,8 @@ export function PublicLanding({ onNavigate }: PublicLandingProps) {
             </div>
           </div>
         </section>
+
+        <EstablecimientosSection />
 
         <section id="documentacion" className="scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-8">
           <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#14532d] px-6 py-12 text-center text-white sm:px-12">

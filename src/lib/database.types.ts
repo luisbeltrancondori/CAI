@@ -6,18 +6,48 @@ export interface Database {
           id: string
           nombre: string
           nivel: string | null
+          direccion: string | null
+          telefono: string | null
+          lat: number | null
+          lng: number | null
+          google_maps_url: string | null
+          imagen_url: string | null
+          horario: string | null
+          servicios: string | string[] | null
+          mostrar_en_cai: boolean
+          mostrar_en_publico: boolean
           created_at: string
         }
         Insert: {
           id?: string
           nombre: string
           nivel?: string | null
+          direccion?: string | null
+          telefono?: string | null
+          lat?: number | null
+          lng?: number | null
+          google_maps_url?: string | null
+          imagen_url?: string | null
+          horario?: string | null
+          servicios?: string | string[] | null
+          mostrar_en_cai?: boolean
+          mostrar_en_publico?: boolean
           created_at?: string
         }
         Update: {
           id?: string
           nombre?: string
           nivel?: string | null
+          direccion?: string | null
+          telefono?: string | null
+          lat?: number | null
+          lng?: number | null
+          google_maps_url?: string | null
+          imagen_url?: string | null
+          horario?: string | null
+          servicios?: string | string[] | null
+          mostrar_en_cai?: boolean
+          mostrar_en_publico?: boolean
           created_at?: string
         }
         Relationships: []
