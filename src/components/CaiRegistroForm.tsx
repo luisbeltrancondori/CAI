@@ -27,7 +27,7 @@ type CaiRegistroFormProps = {
   grupoId: string
   grupos: Grupo[]
   onGrupoChange: (grupoId: string) => void
-  gestion?: number
+  gestion: number
   initialIndicadorId?: string
   initialMes?: number
   onSaved?: () => void
@@ -69,7 +69,7 @@ export function CaiRegistroForm({
   grupoId,
   grupos,
   onGrupoChange,
-  gestion = 2026,
+  gestion,
   initialIndicadorId,
   initialMes,
   onSaved,

@@ -31,7 +31,7 @@ function compareIndicators(first: Indicador, second: Indicador): number {
   return collator.compare(first.numero_indicador, second.numero_indicador)
 }
 
-export function ConfiguracionIndicadores() {
+export function ConfiguracionIndicadores({ gestion }: { gestion: number }) {
   const [indicadores, setIndicadores] = useState<Indicador[]>([])
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -244,7 +244,7 @@ export function ConfiguracionIndicadores() {
       <header className="hidden border-b-2 border-black pb-3 print:block print:break-inside-avoid">
         <p className="text-xs font-bold uppercase tracking-wide">Gobierno Autónomo Municipal de Montero · Secretaría Municipal de Salud</p>
         <h1 className="mt-1 text-xl font-bold">Configuración / Estado de Indicadores</h1>
-        <p className="mt-1 text-sm">Compromisos de Gestión CAI · Gestión 2026</p>
+        <p className="mt-1 text-sm">Compromisos de Gestión CAI · Gestión {gestion}</p>
         <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
           <p><span className="font-semibold">Emisión:</span> <time>{issuedAt || '—'}</time></p>
           <p><span className="font-semibold">Indicadores:</span> {indicadores.length}</p>

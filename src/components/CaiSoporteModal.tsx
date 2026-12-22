@@ -13,9 +13,10 @@ import { getSupabaseClient } from '../lib/supabaseClient'
 type CaiSoporteModalProps = {
   isOpen: boolean
   onClose: () => void
+  gestion: number
 }
 
-export function CaiSoporteModal({ isOpen, onClose }: CaiSoporteModalProps) {
+export function CaiSoporteModal({ isOpen, onClose, gestion }: CaiSoporteModalProps) {
   const [connectionStatus, setConnectionStatus] = useState<'Verificando' | 'Conectado a Supabase' | 'Sin conexión a Supabase'>('Verificando')
 
   useEffect(() => {
@@ -90,7 +91,7 @@ export function CaiSoporteModal({ isOpen, onClose }: CaiSoporteModalProps) {
               </span>
               <div>
                 <h3 className="font-sans text-base font-bold text-slate-900">
-                  CAI 2026 · Compromisos de Gestión
+                  CAI {gestion} · Compromisos de Gestión
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   Sistema de registro anual y mensual, seguimiento de indicadores,
@@ -153,7 +154,7 @@ export function CaiSoporteModal({ isOpen, onClose }: CaiSoporteModalProps) {
           <footer className="-mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:-mx-7 sm:-mb-7 sm:px-7">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
               <Database size={15} aria-hidden="true" />
-              Gestión 2026
+              Gestión {gestion}
             </div>
             <div
               className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold ${

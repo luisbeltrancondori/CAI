@@ -25,6 +25,7 @@ import {
 } from 'recharts'
 import { getSupabaseClient } from '../lib/supabaseClient'
 import { getOperatorReportData } from '../lib/operatorAccess'
+import { GestionSelector } from './GestionSelector'
 import type { Database } from '../lib/database.types'
 import {
   calculateDropoutRate,
@@ -94,7 +95,9 @@ type EstadoSemaforo = {
 }
 
 type CaiReportesProps = {
-  gestion?: number
+  gestion: number
+  availableGestions: number[]
+  onGestionChange: (gestion: number) => void
   operatorAccessToken?: string
   lockedEstablishmentId?: string
 }
@@ -457,7 +460,9 @@ function MetricCard({
 }
 
 export function CaiReportes({
-  gestion = 2026,
+  gestion,
+  availableGestions,
+  onGestionChange,
   operatorAccessToken,
   lockedEstablishmentId,
 }: CaiReportesProps) {
@@ -1303,7 +1308,12 @@ export function CaiReportes({
           </button>
         </div>
 
-        <div className={`grid sm:grid-cols-2 xl:grid-cols-4 ${isCompactViewport ? 'gap-3' : 'gap-4'}`}>
+        <div className={`grid sm:grid-cols-2 xl:grid-cols-5 ${isCompactViewport ? 'gap-3' : 'gap-4'}`}>
+          <GestionSelector
+            gestion={gestion}
+            gestiones={availableGestions}
+            onChange={onGestionChange}
+          />
           <label className="block text-xs font-semibold text-slate-600">
             Establecimiento de Salud
             <select

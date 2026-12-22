@@ -665,18 +665,22 @@ function IndicatorPrintPage({
 }
 
 export type CaiReporteImprimibleProps = {
-  gestion?: number
+  gestion: number
+  availableGestions: number[]
+  onGestionChange: (gestion: number) => void
 }
 
-export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiReporteImprimibleProps) {
+export function CaiReporteImprimible({
+  gestion,
+  availableGestions,
+  onGestionChange,
+}: CaiReporteImprimibleProps) {
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [groups, setGroups] = useState<Group[]>([])
   const [catalog, setCatalog] = useState<Indicator[]>([])
   const [activeIndicators, setActiveIndicators] = useState<Indicator[]>([])
   const [configurations, setConfigurations] = useState<Configuration[]>([])
   const [records, setRecords] = useState<MonthlyRecord[]>([])
-  const [availableGestions, setAvailableGestions] = useState<number[]>([initialGestion])
-  const [gestion, setGestion] = useState(initialGestion)
   const [month, setMonth] = useState(12)
   const [establishmentId, setEstablishmentId] = useState('')
   const [groupId, setGroupId] = useState('')
@@ -699,7 +703,7 @@ export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiRepo
       setError('')
       try {
         const supabase = getSupabaseClient()
-        const [establishmentsResult, groupsResult, catalogResult, activeResult, managements] = await Promise.all([
+        const [establishmentsResult, groupsResult, catalogResult, activeResult] = await Promise.all([
           supabase
             .from('cai_establecimientos')
             .select('id, nombre')
@@ -708,15 +712,10 @@ export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiRepo
           supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
           supabase.from('cai_indicadores').select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion'),
           supabase.from('cai_indicadores').select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion').eq('activo', true),
-          fetchAllPages(async (from, to) =>
-            supabase.from('cai_config_establecimiento').select('gestion').order('gestion', { ascending: false }).range(from, to),
-          ),
         ])
         for (const result of [establishmentsResult, groupsResult, catalogResult, activeResult]) {
           if (result.error) throw result.error
         }
-        const years = [...new Set(managements.map((row) => Number(row.gestion)).filter(Number.isFinite))]
-          .sort((a, b) => b - a)
         const orderedCatalog = (catalogResult.data ?? []).slice().sort(
           (a, b) => (Number(a.numero_indicador) || 0) - (Number(b.numero_indicador) || 0),
         )
@@ -728,8 +727,6 @@ export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiRepo
           setGroups(groupsResult.data ?? [])
           setCatalog(orderedCatalog)
           setActiveIndicators(orderedActive)
-          setAvailableGestions(years.length ? years : [initialGestion])
-          setGestion(years.includes(initialGestion) || years.length === 0 ? initialGestion : years[0])
         }
       } catch (loadError) {
         if (active) setError(`No se pudieron cargar los catálogos: ${errorText(loadError)}`)
@@ -739,7 +736,7 @@ export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiRepo
     }
     void loadCatalogs()
     return () => { active = false }
-  }, [initialGestion])
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -851,7 +848,7 @@ export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiRepo
         </div>
         <div className="cai-print-filters">
           <label>Gestión
-            <select className={selectClass} value={gestion} onChange={(event) => setGestion(Number(event.target.value))} disabled={isLoading}>
+            <select className={selectClass} value={gestion} onChange={(event) => onGestionChange(Number(event.target.value))} disabled={isLoading}>
               {availableGestions.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </label>

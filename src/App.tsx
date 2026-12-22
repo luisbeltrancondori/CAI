@@ -34,6 +34,8 @@ import logoSus from './assets/logo_SUS.png'
 import photoMontero from './assets/Montero.jpeg'
 import { PublicLanding } from './components/PublicLanding'
 import { CaiSoporteModal } from './components/CaiSoporteModal'
+import { GestionSelector } from './components/GestionSelector'
+import { fetchAvailableGestiones, getDefaultGestion } from './lib/gestiones'
 
 const SESSION_STORAGE_KEY = 'sicofs_operador'
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
@@ -59,6 +61,7 @@ const ConfiguracionIndicadores = lazy(() =>
 type SidebarProps = {
   activeView: ActiveView
   role: AppRole
+  gestion: number
   adminEmail: string
   session: CaiSession | null
   onSelectView: (view: ActiveView) => void
@@ -96,6 +99,7 @@ function readStoredAccessToken(): string | null {
 function Sidebar({
   activeView,
   role,
+  gestion,
   adminEmail,
   onSelectView,
   onLogout,
@@ -154,7 +158,7 @@ function Sidebar({
             <div className="flex min-w-0 items-center gap-2">
               <img src={logoGam} alt="" className="h-9 w-9 shrink-0 object-contain" />
               <span className="truncate text-sm font-bold text-slate-800">
-                {role === 'administrador' ? 'Administración CAI' : 'CAI 2026'}
+                {role === 'administrador' ? 'Administración CAI' : `CAI ${gestion}`}
               </span>
             </div>
           )}
@@ -176,7 +180,7 @@ function Sidebar({
           <div className="flex items-center gap-2">
             <img src={logoGam} alt="" className="h-9 w-9 object-contain" />
             <span className="text-sm font-bold text-slate-800">
-              {role === 'administrador' ? 'Administración CAI' : 'CAI 2026'}
+              {role === 'administrador' ? 'Administración CAI' : `CAI ${gestion}`}
             </span>
           </div>
           {onCloseMobile && (
@@ -260,7 +264,7 @@ function Sidebar({
 
       {!isCollapsed && (
         <div className="border-t border-slate-200 px-5 py-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-800">SICOFS · CAI 2026</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-800">SICOFS · CAI {gestion}</p>
           <p className="mt-1 text-xs text-slate-500">Secretaría Municipal de Salud</p>
         </div>
       )}
@@ -285,10 +289,12 @@ function InstitutionalBanner({
   role,
   adminEmail,
   session,
+  gestion,
 }: {
   role: AppRole
   adminEmail: string
   session: CaiSession | null
+  gestion: number
 }) {
   const profileName = role === 'administrador'
     ? adminEmail
@@ -315,7 +321,7 @@ function InstitutionalBanner({
         <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-800 sm:text-sm">
           Gobierno Autónomo Municipal de Montero
         </p>
-        <p className="mt-1 text-sm text-slate-600">Secretaría Municipal de Salud</p>
+        <p className="mt-1 text-sm text-slate-600">Secretaría Municipal de Salud · Gestión {gestion}</p>
         <p className="mt-0.5 text-sm font-semibold text-[#b91c1c]">
           Comité de Análisis de Información (CAI)
         </p>
@@ -351,6 +357,9 @@ export function App() {
   const [grupos, setGrupos] = useState<Grupo[]>([])
   const [establecimientos, setEstablecimientos] = useState<Establecimiento[]>([])
   const [adminEstablecimientoId, setAdminEstablecimientoId] = useState('')
+  const [availableGestions, setAvailableGestions] = useState(() => [getDefaultGestion()])
+  const [selectedGestion, setSelectedGestion] = useState(() => getDefaultGestion())
+  const [gestionesError, setGestionesError] = useState('')
   const [grupoActivoId, setGrupoActivoId] = useState('')
   const [activeView, setActiveView] = useState<ActiveView>('inicio')
   const [isLoadingGrupos, setIsLoadingGrupos] = useState(true)
@@ -444,6 +453,36 @@ export function App() {
     }
 
     void restoreAccess()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadGestiones() {
+      setGestionesError('')
+      try {
+        const gestiones = await fetchAvailableGestiones()
+        if (active) {
+          setAvailableGestions(gestiones)
+          setSelectedGestion((currentGestion) =>
+            gestiones.includes(currentGestion) ? currentGestion : getDefaultGestion(gestiones),
+          )
+        }
+      } catch (error) {
+        if (active) {
+          setGestionesError(
+            `No se pudieron cargar las gestiones disponibles: ${
+              error instanceof Error ? error.message : 'Ocurrió un error inesperado.'
+            }`,
+          )
+        }
+      }
+    }
+
+    void loadGestiones()
     return () => {
       active = false
     }
@@ -647,6 +686,7 @@ export function App() {
   const navigationProps: SidebarProps = {
     activeView,
     role: adminEmail ? 'administrador' : isGuestSession ? 'invitado' : 'operador',
+    gestion: selectedGestion,
     adminEmail,
     onSelectView: handleSelectView,
     onLogout: handleLogout,
@@ -657,8 +697,8 @@ export function App() {
   const isConfigurationView = activeView === 'configuracion'
   const isPrintableView = activeView === 'reporteImprimible'
   const viewTitles: Record<ActiveView, string> = {
-    inicio: 'SISTEMA SICOFS · Gestión 2026',
-    registro: 'Compromisos de Gestión CAI 2026',
+    inicio: `SISTEMA SICOFS · Gestión ${selectedGestion}`,
+    registro: `Compromisos de Gestión CAI ${selectedGestion}`,
     reportes: 'Reportes de Cobertura',
     reporteImprimible: 'Reporte Imprimible',
     evaluacion: 'Evaluación Indicador',
@@ -738,7 +778,7 @@ export function App() {
 
         <main className={`w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10 ${isConfigurationView || isPrintableView ? 'print:w-full print:max-w-none print:px-0 print:py-0' : ''}`}>
           <div className={isConfigurationView || isPrintableView ? 'print:hidden' : ''}>
-            <InstitutionalBanner role={role} adminEmail={adminEmail} session={session} />
+            <InstitutionalBanner role={role} adminEmail={adminEmail} session={session} gestion={selectedGestion} />
           </div>
           <header className={`mb-6 ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
@@ -746,7 +786,7 @@ export function App() {
                 Sistema SICOFS
               </span>
               <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
-                Gestión 2026
+                Gestión {selectedGestion}
               </span>
             </div>
             <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -765,6 +805,14 @@ export function App() {
               {gruposError}
             </div>
           )}
+          {gestionesError && (
+            <div
+              role="alert"
+              className={`mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 ${isConfigurationView || isPrintableView ? 'print:hidden' : ''}`}
+            >
+              {gestionesError}
+            </div>
+          )}
 
           {activeView === 'inicio' ? (
             <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -779,12 +827,12 @@ export function App() {
                 <div aria-hidden="true" className="absolute -right-10 -top-20 h-56 w-56 rounded-full border-[24px] border-white/10" />
                 <div className="relative z-10 max-w-2xl">
                   <span className="inline-flex rounded-full border border-white/40 bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.16em] text-white backdrop-blur-sm">
-                    Gestión 2026
+                    Gestión {selectedGestion}
                   </span>
                   <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-white/85 sm:text-sm">
                     Gobierno Autónomo Municipal de Montero
                   </p>
-                  <h2 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">CAI 2026</h2>
+                  <h2 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">CAI {selectedGestion}</h2>
                   <p className="mt-1 text-sm font-bold uppercase tracking-wide sm:text-base">
                     Comité de Análisis de Información
                   </p>
@@ -853,7 +901,9 @@ export function App() {
               }
             >
               <CaiReportes
-                gestion={2026}
+                gestion={selectedGestion}
+                availableGestions={availableGestions}
+                onGestionChange={setSelectedGestion}
                 operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
                 lockedEstablishmentId={role === 'operador' ? session?.establecimientoId : undefined}
               />
@@ -866,7 +916,11 @@ export function App() {
                 </div>
               }
             >
-              <CaiReporteImprimible gestion={2026} />
+              <CaiReporteImprimible
+                gestion={selectedGestion}
+                availableGestions={availableGestions}
+                onGestionChange={setSelectedGestion}
+              />
             </Suspense>
           ) : activeView === 'evaluacion' && role !== 'invitado' ? (
             <Suspense
@@ -877,7 +931,9 @@ export function App() {
               }
             >
               <CaiEvaluacionIndicador
-                gestion={2026}
+                gestion={selectedGestion}
+                availableGestions={availableGestions}
+                onGestionChange={setSelectedGestion}
                 role={role === 'administrador' ? 'administrador' : 'operador'}
                 operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
                 lockedEstablishmentId={role === 'operador' ? session?.establecimientoId : undefined}
@@ -893,7 +949,11 @@ export function App() {
                 </div>
               }
             >
-              <CaiMatrizRevision gestion={2026} />
+              <CaiMatrizRevision
+                gestion={selectedGestion}
+                availableGestions={availableGestions}
+                onGestionChange={setSelectedGestion}
+              />
             </Suspense>
           ) : activeView === 'aprobaciones' && role === 'administrador' ? (
             <CaiAprobaciones
@@ -909,10 +969,17 @@ export function App() {
                 </div>
               }
             >
-              <ConfiguracionIndicadores />
+              <ConfiguracionIndicadores gestion={selectedGestion} />
             </Suspense>
           ) : activeView === 'registro' && role !== 'invitado' ? (
             <div className="mx-auto w-full max-w-5xl">
+              <div className="mb-4 max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <GestionSelector
+                  gestion={selectedGestion}
+                  gestiones={availableGestions}
+                  onChange={setSelectedGestion}
+                />
+              </div>
               {role === 'administrador' && (
                 <label className="mb-4 block text-sm font-semibold text-slate-700">
                   Establecimiento para registrar
@@ -934,14 +1001,14 @@ export function App() {
                 <div className="p-5 sm:p-7">
                   {grupoActivoId && activeEstablishment ? (
                     <CaiRegistroForm
-                      key={`${activeEstablishment.id}-${grupoActivoId}`}
+                      key={`${activeEstablishment.id}-${grupoActivoId}-${selectedGestion}`}
                       establecimientoId={activeEstablishment.id}
                       establecimientoNombre={activeEstablishment.nombre}
                       operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
                       grupoId={grupoActivoId}
                       grupos={grupos}
                       onGrupoChange={handleGroupSelect}
-                      gestion={2026}
+                      gestion={selectedGestion}
                     />
                   ) : (
                     <p className="text-sm text-slate-500">
@@ -976,6 +1043,7 @@ export function App() {
         <CaiSoporteModal
           isOpen={isHelpOpen}
           onClose={() => setIsHelpOpen(false)}
+          gestion={selectedGestion}
         />
       </div>
     </div>

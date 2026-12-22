@@ -8,6 +8,7 @@ import {
   isMonthlyProductivityIndicator,
 } from '../lib/indicatorMetrics'
 import { CaiRegistroForm } from './CaiRegistroForm'
+import { GestionSelector } from './GestionSelector'
 
 type Grupo = Pick<Database['public']['Tables']['cai_grupos']['Row'], 'id' | 'nombre' | 'orden'>
 type Indicador = Pick<
@@ -26,6 +27,8 @@ type Registro = Pick<
 
 type CaiMatrizRevisionProps = {
   gestion: number
+  availableGestions: number[]
+  onGestionChange: (gestion: number) => void
 }
 
 type CeldaSeleccionada = {
@@ -80,7 +83,11 @@ function compareIndicators(left: Indicador, right: Indicador): number {
   )
 }
 
-export function CaiMatrizRevision({ gestion }: CaiMatrizRevisionProps) {
+export function CaiMatrizRevision({
+  gestion,
+  availableGestions,
+  onGestionChange,
+}: CaiMatrizRevisionProps) {
   const [groups, setGroups] = useState<Grupo[]>([])
   const [indicators, setIndicators] = useState<Indicador[]>([])
   const [establishments, setEstablishments] = useState<Establecimiento[]>([])
@@ -287,7 +294,12 @@ export function CaiMatrizRevision({ gestion }: CaiMatrizRevisionProps) {
         </div>
       )}
 
-      <section className="mb-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2">
+      <section className="mb-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-3">
+        <GestionSelector
+          gestion={gestion}
+          gestiones={availableGestions}
+          onChange={onGestionChange}
+        />
         <label className="text-sm font-semibold text-slate-700">
           Grupo de indicadores
           <select

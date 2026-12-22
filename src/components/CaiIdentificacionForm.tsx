@@ -476,7 +476,7 @@ export function CaiIdentificacionForm({
           )}
 
           <p className="border-t border-slate-100 pt-4 text-center text-[11px] font-medium text-slate-600">
-            Compromisos de Gestión CAI · Gestión 2026
+            Compromisos de Gestión CAI
           </p>
         </form>
       </section>

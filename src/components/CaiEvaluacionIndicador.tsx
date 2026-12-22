@@ -3,6 +3,7 @@ import { Download, Search } from 'lucide-react'
 import logoGamImg from '../assets/logo gam.png'
 import { getSupabaseClient } from '../lib/supabaseClient'
 import { getOperatorReportData } from '../lib/operatorAccess'
+import { GestionSelector } from './GestionSelector'
 import type { Database } from '../lib/database.types'
 import {
   calculateDropoutRate,
@@ -32,7 +33,9 @@ type Registro = Pick<
 >
 
 type Props = {
-  gestion?: number
+  gestion: number
+  availableGestions: number[]
+  onGestionChange: (gestion: number) => void
   role: 'administrador' | 'operador'
   operatorAccessToken?: string
   lockedEstablishmentId?: string
@@ -116,7 +119,9 @@ async function getImageDimensions(url: string): Promise<{ width: number; height:
 }
 
 export function CaiEvaluacionIndicador({
-  gestion = 2026,
+  gestion,
+  availableGestions,
+  onGestionChange,
   role,
   operatorAccessToken,
   lockedEstablishmentId,
@@ -389,7 +394,7 @@ export function CaiEvaluacionIndicador({
     const workbook = new ExcelJS.Workbook()
     workbook.creator = 'Secretaría Municipal de Salud'
     workbook.subject = 'Evaluación de Indicadores'
-    workbook.title = 'Evaluación de Indicadores 2026'
+    workbook.title = `Evaluación de Indicadores ${gestion}`
     const logoResponse = await fetch(logoGamImg)
     if (!logoResponse.ok) throw new Error('No se pudo cargar el logotipo institucional.')
     const logoBlob = await logoResponse.blob()
@@ -581,7 +586,7 @@ export function CaiEvaluacionIndicador({
           </button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           <label className="text-xs font-semibold text-slate-600">
             Establecimiento
             <select
@@ -596,14 +601,11 @@ export function CaiEvaluacionIndicador({
               ))}
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-600">
-            Gestión
-            <input
-              value={gestion}
-              readOnly
-              className="mt-2 block w-full rounded-xl border-slate-200 bg-slate-100 px-3 py-2.5 text-sm text-slate-700"
-            />
-          </label>
+          <GestionSelector
+            gestion={gestion}
+            gestiones={availableGestions}
+            onChange={onGestionChange}
+          />
           <label className="text-xs font-semibold text-slate-600">
             Mes / Corte
             <select
