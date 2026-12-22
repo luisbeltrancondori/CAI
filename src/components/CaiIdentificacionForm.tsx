@@ -94,6 +94,7 @@ export function CaiIdentificacionForm({
         const { data, error: queryError } = await getSupabaseClient()
           .from('cai_establecimientos')
           .select('id, nombre')
+          .eq('mostrar_en_cai', true)
           .order('nombre')
         if (queryError) throw queryError
         if (active) setEstablecimientos(data ?? [])

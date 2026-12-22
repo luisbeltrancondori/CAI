@@ -141,6 +141,19 @@ Deno.serve(async (request) => {
 
       const operator = data?.[0]
       if (!operator) return jsonResponse({ error: 'Usuario o contraseña incorrectos.' }, 401)
+      const { data: activeEstablishment, error: establishmentError } = await serviceClient
+        .from('cai_establecimientos')
+        .select('id')
+        .eq('id', operator.establecimiento_id)
+        .eq('mostrar_en_cai', true)
+        .maybeSingle()
+      if (establishmentError) throw new Error(establishmentError.message)
+      if (!activeEstablishment) {
+        return jsonResponse(
+          { error: 'Este establecimiento ya no está habilitado para el CAI. Comuníquese con el Administrador de la Secretaría de Salud.' },
+          403,
+        )
+      }
       if (operator.estado !== 'activo') {
         const message = operator.estado === 'pendiente'
           ? 'Su cuenta aún se encuentra pendiente de aprobación por el Administrador de la Secretaría de Salud.'
@@ -218,13 +231,18 @@ Deno.serve(async (request) => {
       throw new RequestError('La cuenta ya no está habilitada para ingresar.', 401)
     }
 
+    const { data: establishment, error: establishmentError } = await serviceClient
+      .from('cai_establecimientos')
+      .select('nombre')
+      .eq('id', operator.establecimiento_id)
+      .eq('mostrar_en_cai', true)
+      .maybeSingle()
+    if (establishmentError) throw new Error(establishmentError.message)
+    if (!establishment) {
+      throw new RequestError('Este establecimiento ya no está habilitado para el CAI.', 403)
+    }
+
     if (action === 'restore') {
-      const { data: establishment, error } = await serviceClient
-        .from('cai_establecimientos')
-        .select('nombre')
-        .eq('id', operator.establecimiento_id)
-        .single()
-      if (error) throw new Error(error.message)
       return jsonResponse({
         session: {
           operadorId: operator.id,
@@ -357,6 +375,7 @@ Deno.serve(async (request) => {
           .from('cai_establecimientos')
           .select('nombre')
           .eq('id', operator.establecimiento_id)
+          .eq('mostrar_en_cai', true)
           .single()
         if (establishmentError) throw new Error(establishmentError.message)
         if (!isMaternalBirthEstablishment(establishment)) {

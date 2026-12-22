@@ -516,8 +516,13 @@ export function CaiReportes({
                 .from('cai_establecimientos')
                 .select('id, nombre')
                 .eq('id', lockedEstablishmentId)
+                .eq('mostrar_en_cai', true)
                 .order('nombre')
-            : supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
+            : supabase
+                .from('cai_establecimientos')
+                .select('id, nombre')
+                .eq('mostrar_en_cai', true)
+                .order('nombre'),
           supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
         ])
         if (establecimientosResponse.error) throw establecimientosResponse.error

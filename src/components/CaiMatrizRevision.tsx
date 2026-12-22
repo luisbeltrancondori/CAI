@@ -120,7 +120,11 @@ export function CaiMatrizRevision({ gestion }: CaiMatrizRevisionProps) {
         const [groupsResult, indicatorsResult, establishmentsResult] = await Promise.all([
           supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
           supabase.from('cai_indicadores').select('id, grupo_id, numero_indicador, descripcion'),
-          supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
+          supabase
+            .from('cai_establecimientos')
+            .select('id, nombre')
+            .eq('mostrar_en_cai', true)
+            .order('nombre'),
         ])
         if (groupsResult.error) throw groupsResult.error
         if (indicatorsResult.error) throw indicatorsResult.error

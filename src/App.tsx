@@ -459,7 +459,11 @@ export function App() {
         const supabase = getSupabaseClient()
         const [groupsResult, establishmentsResult] = await Promise.all([
           supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
-          supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
+          supabase
+            .from('cai_establecimientos')
+            .select('id, nombre')
+            .eq('mostrar_en_cai', true)
+            .order('nombre'),
         ])
         if (groupsResult.error) throw groupsResult.error
         if (establishmentsResult.error) throw establishmentsResult.error

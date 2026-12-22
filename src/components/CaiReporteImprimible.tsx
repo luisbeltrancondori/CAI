@@ -700,7 +700,11 @@ export function CaiReporteImprimible({ gestion: initialGestion = 2026 }: CaiRepo
       try {
         const supabase = getSupabaseClient()
         const [establishmentsResult, groupsResult, catalogResult, activeResult, managements] = await Promise.all([
-          supabase.from('cai_establecimientos').select('id, nombre').order('nombre'),
+          supabase
+            .from('cai_establecimientos')
+            .select('id, nombre')
+            .eq('mostrar_en_cai', true)
+            .order('nombre'),
           supabase.from('cai_grupos').select('id, nombre, orden').order('orden'),
           supabase.from('cai_indicadores').select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion'),
           supabase.from('cai_indicadores').select('id, grupo_id, numero_indicador, descripcion, numerador_explicacion, denominador_explicacion').eq('activo', true),
