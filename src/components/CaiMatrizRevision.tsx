@@ -29,6 +29,7 @@ type CaiMatrizRevisionProps = {
   gestion: number
   availableGestions: number[]
   onGestionChange: (gestion: number) => void
+  adminEmail: string
 }
 
 type CeldaSeleccionada = {
@@ -87,6 +88,7 @@ export function CaiMatrizRevision({
   gestion,
   availableGestions,
   onGestionChange,
+  adminEmail,
 }: CaiMatrizRevisionProps) {
   const [groups, setGroups] = useState<Grupo[]>([])
   const [indicators, setIndicators] = useState<Indicador[]>([])
@@ -471,6 +473,8 @@ export function CaiMatrizRevision({
                   key={`${selectedCell.establecimiento.id}-${selectedIndicator.id}-${selectedCell.mes}-${gestion}`}
                   establecimientoId={selectedCell.establecimiento.id}
                   establecimientoNombre={selectedCell.establecimiento.nombre}
+                  actorTipo="admin"
+                  actorNombre={adminEmail}
                   grupoId={selectedGroupId}
                   grupos={groups}
                   onGrupoChange={handleGroupChange}

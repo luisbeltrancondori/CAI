@@ -1,6 +1,59 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
 export interface Database {
   public: {
     Tables: {
+      cai_auditoria: {
+        Row: {
+          actor_tipo: string
+          actor_id: string
+          actor_nombre: string
+          accion: string
+          modulo: string
+          entidad: string
+          entidad_id: string
+          descripcion: string
+          datos_anteriores: Json | null
+          datos_nuevos: Json | null
+          establecimiento_id: string | null
+          created_at: string
+        }
+        Insert: {
+          actor_tipo: string
+          actor_id: string
+          actor_nombre: string
+          accion: string
+          modulo: string
+          entidad: string
+          entidad_id: string
+          descripcion: string
+          datos_anteriores?: Json | null
+          datos_nuevos?: Json | null
+          establecimiento_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          actor_tipo?: string
+          actor_id?: string
+          actor_nombre?: string
+          accion?: string
+          modulo?: string
+          entidad?: string
+          entidad_id?: string
+          descripcion?: string
+          datos_anteriores?: Json | null
+          datos_nuevos?: Json | null
+          establecimiento_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       cai_establecimientos: {
         Row: {
           id: string
@@ -298,6 +351,64 @@ export interface Database {
           p_aprobar: boolean
         }
         Returns: string
+      }
+      cai_admin_listar_operadores: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          nombre_completo: string
+          usuario: string
+          telefono: string | null
+          establecimiento_id: string
+          establecimiento_nombre: string
+          estado: string
+          created_at: string
+        }[]
+      }
+      cai_admin_listar_administradores: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          auth_user_id: string
+          email: string | null
+          created_at: string
+        }[]
+      }
+      cai_admin_cambiar_establecimiento_operador: {
+        Args: {
+          p_operador_id: string
+          p_establecimiento_id: string
+        }
+        Returns: undefined
+      }
+      cai_admin_resetear_password_operador: {
+        Args: {
+          p_operador_id: string
+          p_nueva_password: string
+        }
+        Returns: undefined
+      }
+      cai_admin_cambiar_estado_operador: {
+        Args: {
+          p_operador_id: string
+          p_nuevo_estado: string
+        }
+        Returns: undefined
+      }
+      cai_registrar_auditoria: {
+        Args: {
+          p_actor_tipo: string
+          p_actor_id: string
+          p_actor_nombre: string
+          p_accion: string
+          p_modulo: string
+          p_entidad: string
+          p_entidad_id: string
+          p_descripcion: string
+          p_datos_anteriores?: Json | null
+          p_datos_nuevos?: Json | null
+          p_establecimiento_id?: string | null
+        }
+        Returns: undefined
       }
     }
     Enums: Record<string, never>

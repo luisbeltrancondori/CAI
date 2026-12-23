@@ -11,8 +11,8 @@ import {
   PanelLeftOpen,
   Printer,
   Settings,
-  ShieldCheck,
   TableProperties,
+  Users,
   X,
 } from 'lucide-react'
 import {
@@ -117,7 +117,7 @@ function Sidebar({
     { view: 'reporteImprimible', label: 'Reporte Imprimible', icon: Printer },
     { view: 'evaluacion', label: 'Evaluación Indicador', icon: ClipboardCheck },
     { view: 'matriz', label: 'Matriz Mensual', icon: TableProperties },
-    { view: 'aprobaciones', label: 'Aprobación de Operadores', icon: ShieldCheck },
+    { view: 'aprobaciones', label: 'Usuarios', icon: Users },
     { view: 'configuracion', label: 'Configuración', icon: Settings },
   ]
   const links = allLinks.filter(({ view }) => {
@@ -703,7 +703,7 @@ export function App() {
     reporteImprimible: 'Reporte Imprimible',
     evaluacion: 'Evaluación Indicador',
     matriz: 'Matriz Mensual',
-    aprobaciones: 'Aprobación de Operadores',
+    aprobaciones: 'Usuarios',
     configuracion: 'Configuración de indicadores',
   }
   const viewDescriptions: Record<ActiveView, string> = {
@@ -713,7 +713,7 @@ export function App() {
     reporteImprimible: 'Genere reportes imprimibles independientes para los indicadores activos.',
     evaluacion: 'Consulte y exporte la evaluación acumulada de los indicadores hasta el corte seleccionado.',
     matriz: 'Revise la información mensual consolidada de los establecimientos.',
-    aprobaciones: 'Gestione las solicitudes de acceso de operadores.',
+    aprobaciones: 'Gestione solicitudes, operadores y administradores.',
     configuracion: 'Active o desactive los indicadores que se mostrarán en los reportes de cobertura.',
   }
   const activeEstablishment = adminEmail
@@ -953,6 +953,7 @@ export function App() {
                 gestion={selectedGestion}
                 availableGestions={availableGestions}
                 onGestionChange={setSelectedGestion}
+                adminEmail={adminEmail}
               />
             </Suspense>
           ) : activeView === 'aprobaciones' && role === 'administrador' ? (
@@ -1005,6 +1006,9 @@ export function App() {
                       establecimientoId={activeEstablishment.id}
                       establecimientoNombre={activeEstablishment.nombre}
                       operatorAccessToken={role === 'operador' ? operatorAccessToken : undefined}
+                      actorTipo={role === 'operador' ? 'operador' : 'admin'}
+                      actorId={role === 'operador' ? session?.operadorId : undefined}
+                      actorNombre={role === 'administrador' ? adminEmail : session?.responsable ?? ''}
                       grupoId={grupoActivoId}
                       grupos={grupos}
                       onGrupoChange={handleGroupSelect}

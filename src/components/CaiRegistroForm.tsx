@@ -16,6 +16,7 @@ import {
   isMaternalBirthIndicator,
   isMonthlyProductivityIndicator,
 } from '../lib/indicatorMetrics'
+import { registrarAuditoria } from '../lib/auditoria'
 
 type Indicador = Omit<Database['public']['Tables']['cai_indicadores']['Row'], 'activo'>
 type Grupo = Database['public']['Tables']['cai_grupos']['Row']
@@ -24,6 +25,9 @@ type CaiRegistroFormProps = {
   establecimientoId: string
   establecimientoNombre: string
   operatorAccessToken?: string
+  actorTipo: 'admin' | 'operador'
+  actorId?: string
+  actorNombre: string
   grupoId: string
   grupos: Grupo[]
   onGrupoChange: (grupoId: string) => void
@@ -66,6 +70,9 @@ export function CaiRegistroForm({
   establecimientoId,
   establecimientoNombre,
   operatorAccessToken,
+  actorTipo,
+  actorId,
+  actorNombre,
   grupoId,
   grupos,
   onGrupoChange,
@@ -455,6 +462,26 @@ export function CaiRegistroForm({
             )
 
           if (configError) throw new Error(`No se pudo guardar la configuración anual: ${configError.message}`)
+          if (actorTipo === 'admin') {
+            await registrarAuditoria(supabase, {
+              actorTipo,
+              actorId,
+              actorNombre,
+              accion: 'meta_anual_guardada',
+              modulo: 'Registro de Datos',
+              entidad: 'cai_config_establecimiento',
+              entidadId: `${establecimientoId}:${indicadorId}:${gestion}`,
+              descripcion: `Se guardó la meta anual del indicador ${indicadorSeleccionado?.numero_indicador ?? indicadorId} para ${establecimientoNombre} (${gestion}).`,
+              datosNuevos: {
+                gestion,
+                establecimiento_id: establecimientoId,
+                indicador_id: indicadorId,
+                compromiso_gestion: compromisoValue,
+                poblacion_programada: poblacionValue,
+              },
+              establecimientoId,
+            })
+          }
         }
 
         const { error: registroError } = await supabase
@@ -475,6 +502,27 @@ export function CaiRegistroForm({
           throw new Error(
             `La configuración anual se guardó, pero no se pudo guardar el registro mensual: ${registroError.message}`,
           )
+        }
+        if (actorTipo === 'admin') {
+          await registrarAuditoria(supabase, {
+            actorTipo,
+            actorId,
+            actorNombre,
+            accion: 'avance_mensual_guardado',
+            modulo: 'Registro de Datos',
+            entidad: 'cai_registros_mensuales',
+            entidadId: `${establecimientoId}:${indicadorId}:${gestion}:${Number(mes)}`,
+            descripcion: `Se guardó el avance de ${MESES[Number(mes) - 1]} para el indicador ${indicadorSeleccionado?.numero_indicador ?? indicadorId} en ${establecimientoNombre} (${gestion}).`,
+            datosNuevos: {
+              gestion,
+              establecimiento_id: establecimientoId,
+              indicador_id: indicadorId,
+              mes: Number(mes),
+              valor_numerador: numeradorValue,
+              valor_denominador: isProductivity ? monthlyDenominator : null,
+            },
+            establecimientoId,
+          })
         }
       }
 

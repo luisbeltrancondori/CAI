@@ -5,6 +5,7 @@ import {
   isMaternalBirthIndicator,
   isMonthlyProductivityIndicator,
 } from '../../../src/lib/indicatorMetrics.ts'
+import { registrarAuditoria } from '../../../src/lib/auditoria.ts'
 import type { Database } from '../../../src/lib/database.types.ts'
 
 const corsHeaders = {
@@ -407,6 +408,24 @@ Deno.serve(async (request) => {
             500,
           )
         }
+        await registrarAuditoria(serviceClient, {
+          actorTipo: 'operador',
+          actorId: operator.id,
+          actorNombre: operator.nombre_completo,
+          accion: 'meta_anual_guardada',
+          modulo: 'Registro de Datos',
+          entidad: 'cai_config_establecimiento',
+          entidadId: `${operator.establecimiento_id}:${indicatorId}:${year}`,
+          descripcion: `Se guardó la meta anual del indicador ${indicator.numero_indicador ?? indicatorId} (${year}).`,
+          datosNuevos: {
+            gestion: year,
+            establecimiento_id: operator.establecimiento_id,
+            indicador_id: indicatorId,
+            compromiso_gestion: annualCommitment,
+            poblacion_programada: annualPopulation,
+          },
+          establecimientoId: operator.establecimiento_id,
+        })
       }
 
       if (!hasMonthlyValues) {
@@ -438,6 +457,25 @@ Deno.serve(async (request) => {
           500,
         )
       }
+      await registrarAuditoria(serviceClient, {
+        actorTipo: 'operador',
+        actorId: operator.id,
+        actorNombre: operator.nombre_completo,
+        accion: 'avance_mensual_guardado',
+        modulo: 'Registro de Datos',
+        entidad: 'cai_registros_mensuales',
+        entidadId: `${operator.establecimiento_id}:${indicatorId}:${year}:${month}`,
+        descripcion: `Se guardó el avance mensual del indicador ${indicator.numero_indicador ?? indicatorId} para ${year}.`,
+        datosNuevos: {
+          gestion: year,
+          establecimiento_id: operator.establecimiento_id,
+          indicador_id: indicatorId,
+          mes: month,
+          valor_numerador: numerator,
+          valor_denominador: denominator,
+        },
+        establecimientoId: operator.establecimiento_id,
+      })
       return jsonResponse({ success: true, configurationSaved: !isProductivityIndicator, monthlySaved: true })
     }
 
